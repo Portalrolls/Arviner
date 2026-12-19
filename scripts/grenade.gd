@@ -31,6 +31,7 @@ func _explode() -> void:
 		return
 	exploded = true
 	var center := global_position
+	ExplosionFX.spawn(get_tree().current_scene, center)
 	var query := SphereShape3D.new()
 	query.radius = 7.5
 	var params := PhysicsShapeQueryParameters3D.new()
