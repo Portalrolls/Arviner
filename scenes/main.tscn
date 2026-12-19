@@ -1,0 +1,35 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+
+[sub_resource type="Environment" id="Environment_world"]
+background_mode = 1
+background_color = Color(0.055, 0.065, 0.075, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.48, 0.52, 0.58, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.18
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_world")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, -0.55, 0)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="."]
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = PlaneMesh.new()
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+shape = BoxShape3D.new()
+position = Vector3(0, -0.08, 0)
+scale = Vector3(100, 0.1, 100)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 1.1, 4)
+script = ExtResource("1_player")
