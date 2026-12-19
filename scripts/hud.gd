@@ -5,6 +5,8 @@ var ammo_label: Label
 var status_label: Label
 var weapon_label: Label
 var grenade_label: Label
+var bandage_label: Label
+var bleed_label: Label
 var health_bar: ProgressBar
 var slot_panels: Array[PanelContainer] = []
 var damage_flash: ColorRect
@@ -28,14 +30,18 @@ func _ready() -> void:
 	rec.position = Vector2(38, 91)
 	rec.modulate = Color(0.85, 0.9, 0.84, 0.8)
 	root.add_child(rec)
+	bleed_label = _label("", 13)
+	bleed_label.position = Vector2(38, 119)
+	bleed_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.24))
+	root.add_child(bleed_label)
 	weapon_label = _label("CARBINE", 17)
 	weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	weapon_label.anchor_left = 1
 	weapon_label.anchor_right = 1
 	weapon_label.offset_left = -310
 	weapon_label.offset_right = -38
-	weapon_label.offset_top = -118
-	weapon_label.offset_bottom = -90
+	weapon_label.offset_top = -142
+	weapon_label.offset_bottom = -114
 	root.add_child(weapon_label)
 	ammo_label = _label("30 / 120", 34)
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -43,8 +49,8 @@ func _ready() -> void:
 	ammo_label.anchor_right = 1
 	ammo_label.offset_left = -310
 	ammo_label.offset_right = -38
-	ammo_label.offset_top = -82
-	ammo_label.offset_bottom = -38
+	ammo_label.offset_top = -106
+	ammo_label.offset_bottom = -62
 	root.add_child(ammo_label)
 	grenade_label = _label("G × 3", 15)
 	grenade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -52,9 +58,18 @@ func _ready() -> void:
 	grenade_label.anchor_right = 1
 	grenade_label.offset_left = -150
 	grenade_label.offset_right = -38
-	grenade_label.offset_top = -34
-	grenade_label.offset_bottom = -8
+	grenade_label.offset_top = -58
+	grenade_label.offset_bottom = -32
 	root.add_child(grenade_label)
+	bandage_label = _label("BANDAGE × 3", 13)
+	bandage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bandage_label.anchor_left = 1
+	bandage_label.anchor_right = 1
+	bandage_label.offset_left = -190
+	bandage_label.offset_right = -38
+	bandage_label.offset_top = -30
+	bandage_label.offset_bottom = -6
+	root.add_child(bandage_label)
 	status_label = _label("READY", 13)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.anchor_left = 0.5
@@ -78,17 +93,17 @@ func _build_slots(root: Control) -> void:
 	row.anchor_right = 0.5
 	row.anchor_top = 1.0
 	row.anchor_bottom = 1.0
-	row.offset_left = -230
-	row.offset_right = 230
+	row.offset_left = -330
+	row.offset_right = 330
 	row.offset_top = -82
 	row.offset_bottom = -18
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	root.add_child(row)
-	for slot_name in ["01  CARBINE", "02  PISTOL", "03  SHOTGUN"]:
+	for slot_name in ["01  CARBINE", "02  PISTOL", "03  SHOTGUN", "04  KNIFE", "05  HANDS"]:
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(142, 54)
-		var label := _label(slot_name, 11)
+		panel.custom_minimum_size = Vector2(126, 54)
+		var label := _label(slot_name, 10)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		panel.add_child(label)
@@ -117,10 +132,11 @@ func set_weapon(value: String) -> void:
 	if is_instance_valid(weapon_label):
 		weapon_label.text = value
 	var selected := 0
-	if value == "SERVICE PISTOL":
-		selected = 1
-	elif value == "BREACH SHOTGUN":
-		selected = 2
+	match value:
+		"SERVICE PISTOL": selected = 1
+		"BREACH SHOTGUN": selected = 2
+		"COMBAT KNIFE": selected = 3
+		"BARE HANDS": selected = 4
 	for i in range(slot_panels.size()):
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.13, 0.16, 0.16, 0.92) if i == selected else Color(0.035, 0.045, 0.05, 0.82)
@@ -139,6 +155,14 @@ func set_health(value: float, maximum: float) -> void:
 func set_grenades(value: int) -> void:
 	if is_instance_valid(grenade_label):
 		grenade_label.text = "G × %d" % value
+
+func set_bandages(value: int) -> void:
+	if is_instance_valid(bandage_label):
+		bandage_label.text = "BANDAGE × %d" % value
+
+func set_bleeding(active: bool, zone: String) -> void:
+	if is_instance_valid(bleed_label):
+		bleed_label.text = "BLEEDING  /  " + zone if active else ""
 
 func flash_damage() -> void:
 	if not is_instance_valid(damage_flash):
