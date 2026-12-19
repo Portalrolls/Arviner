@@ -19,7 +19,6 @@ jobs:
           Expand-Archive godot.zip -DestinationPath godot
           $exe = Get-ChildItem godot -Filter "Godot_v4.5-stable_win64.exe" -Recurse | Select-Object -First 1
           if (-not $exe) { throw "Godot executable was not found in the release archive." }
-          Write-Host "Using original executable name: $($exe.FullName)"
           echo "GODOT_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Download export templates
         shell: pwsh
@@ -30,18 +29,33 @@ jobs:
           New-Item -ItemType Directory -Force $templateDir | Out-Null
           tar -xf templates.tpz --strip-components=1 -C $templateDir
           if (-not (Test-Path "$templateDir\windows_release_x86_64.exe")) {
+            Get-ChildItem $templateDir -Recurse | Select-Object FullName
             throw "Windows x86_64 export template was not installed."
           }
-      - name: Validate project and export Windows executable
+      - name: Import, validate and export
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force build | Out-Null
-          & $env:GODOT_EXE --headless --path . --editor --quit
-          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe
-          if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Export did not create build/Arviner-BODYCAM.exe." }
+          New-Item -ItemType Directory -Force build, logs | Out-Null
+          & $env:GODOT_EXE --headless --editor --path . --import --quit --log-file logs/import.log
+          if ($LASTEXITCODE -ne 0) { Get-Content logs/import.log; throw "Godot resource import failed." }
+          & $env:GODOT_EXE --headless --editor --path . --quit --log-file logs/validate.log
+          if ($LASTEXITCODE -ne 0) { Get-Content logs/validate.log; throw "Godot project validation failed." }
+          & $env:GODOT_EXE --headless --path . --export-debug "Windows Desktop" "build/Arviner-BODYCAM.exe" --log-file logs/export.log
+          if ($LASTEXITCODE -ne 0) { Get-Content logs/export.log; throw "Godot export command failed." }
+          if (-not (Test-Path "build/Arviner-BODYCAM.exe")) {
+            Get-Content logs/import.log, logs/validate.log, logs/export.log
+            throw "Godot finished without creating the Windows executable."
+          }
           $size = (Get-Item "build/Arviner-BODYCAM.exe").Length
           if ($size -lt 1000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
           Write-Host "Export completed: $size bytes"
+      - name: Upload executable and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arviner-BODYCAM-Build-Logs
+          path: logs/
+          if-no-files-found: ignore
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
