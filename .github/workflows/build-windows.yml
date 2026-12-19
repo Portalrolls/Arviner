@@ -3,7 +3,7 @@ name: Build Windows
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "art-pass/**"]
 
 jobs:
   export:
@@ -11,6 +11,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Fetch and verify CC0 Poly Haven assets
+        shell: pwsh
+        run: |
+          python tools/fetch_assets.py
       - name: Download Godot
         shell: pwsh
         run: |
@@ -38,6 +42,7 @@ jobs:
           New-Item -ItemType Directory -Force build, logs | Out-Null
           $steps = @(
             @{ Name = "import"; Args = '--headless --editor --path . --import --quit --verbose' },
+            @{ Name = "inspect"; Args = '--headless --path . --script res://tools/inspect_models.gd --verbose' },
             @{ Name = "validate"; Args = '--headless --editor --path . --quit --verbose' },
             @{ Name = "export"; Args = '--headless --path . --export-debug "Windows Desktop" "build/Arviner-BODYCAM.exe" --verbose' }
           )
