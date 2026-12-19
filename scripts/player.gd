@@ -17,6 +17,7 @@ var weapon: Node3D
 var hud: CanvasLayer
 
 func _ready() -> void:
+	add_to_group("player")
 	health = max_health
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var capsule := CollisionShape3D.new()
@@ -48,6 +49,10 @@ func _ready() -> void:
 	hud.set_health(health, max_health)
 	hud.set_grenades(grenade_count)
 
+func _process(_delta: float) -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed("fire") and weapon.is_automatic():
+		weapon.fire()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
@@ -57,7 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if event.is_action_pressed("fire"):
+	if event.is_action_pressed("fire") and not weapon.is_automatic():
 		weapon.fire()
 	if event.is_action_pressed("reload"):
 		weapon.reload()
@@ -100,6 +105,7 @@ func take_damage(amount: float) -> void:
 		weapon.weapon_event.emit("INCAPACITATED")
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		set_physics_process(false)
+		set_process(false)
 
 func throw_grenade() -> void:
 	if grenade_count <= 0:
