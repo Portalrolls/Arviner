@@ -286,7 +286,7 @@ func _end_match(winner: String) -> void:
 	SessionState.save_profile()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game.player.paused_input = true
-	game.hud.show_end("VICTORY" if won else "DEFEAT")
+	game.hud.show_end("Победа" if won else "Поражение")
 
 
 func score_text() -> String:

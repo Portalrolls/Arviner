@@ -108,43 +108,16 @@ func _btn(text: String, cb: Callable) -> Button:
 
 
 func _build_menus() -> void:
-	pause_box = _panel_box("PAUSED", [["RESUME", func(): resume_pressed.emit()], ["RESTART", func(): restart_pressed.emit()], ["BACK TO LOBBY", func(): lobby_pressed.emit()]])
-	pause_box.visible = false
-	add_child(pause_box)
-	end_box = _panel_box("", [["PLAY AGAIN", func(): restart_pressed.emit()], ["BACK TO LOBBY", func(): lobby_pressed.emit()]])
-	end_label = end_box.get_meta("title")
-	end_box.visible = false
-	add_child(end_box)
+	pass
 
 
-func _panel_box(title: String, items: Array) -> Control:
-	var root := ColorRect.new()
-	root.color = Color(0, 0, 0, 0.55)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var c := CenterContainer.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(c)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	c.add_child(v)
-	var l := Label.new()
-	l.text = title
-	l.add_theme_font_size_override("font_size", 40)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
-	root.set_meta("title", l)
-	for it in items:
-		v.add_child(_btn(it[0], it[1]))
-	return root
-
-
-func show_pause(v: bool) -> void:
-	pause_box.visible = v
+func show_pause(_v: bool) -> void:
+	pass
 
 
 func show_end(text: String) -> void:
-	end_label.text = text
-	end_box.visible = true
+	if game and game.menu:
+		game.menu.show_end(text)
 
 
 # ------------------------------------------------------------------ drawing

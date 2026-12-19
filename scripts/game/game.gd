@@ -28,31 +28,44 @@ var _bot_names := ["ALPHA", "BRAVO", "CHARLIE", "DELTA", "ECHO", "FOXTROT", "GOL
 var _name_i := 0
 var slowmo := 1.0
 var bomb: BombMode = null
+var menu: PauseMenu
+var ui_layer: CanvasLayer
+var online := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mode = SessionState.selected_mode
+	online = mode.begins_with("ONLINE")
 	SessionState.reset_match()
 	limit = SessionState.score_limit
 	if mode == "1V1 DUEL":
 		limit = mini(limit, 10)
-	WeaponDefs.apply_loadout({} if mode == "ONLINE TDM" else SessionState.loadout)
+	WeaponDefs.apply_loadout({} if online else SessionState.loadout)
 	_build_map()
 	_build_player()
-	if mode != "ONLINE TDM":
+	if not online:
 		player.apply_gear()
 	_build_post()
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self, player)
-	hud.resume_pressed.connect(func(): set_paused(false))
-	hud.restart_pressed.connect(restart)
-	hud.lobby_pressed.connect(to_lobby)
+	hud.fps_on = SessionState.show_fps
+	ui_layer = CanvasLayer.new()
+	ui_layer.layer = 20
+	ui_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(ui_layer)
+	menu = PauseMenu.new()
+	ui_layer.add_child(menu)
+	menu.setup(self)
+	menu.resume.connect(func(): set_paused(false))
+	menu.restart.connect(restart)
+	menu.leave.connect(to_lobby)
+	menu.admin.connect(func(): set_paused(false); open_admin())
 	var DevPanel := load("res://scripts/ui/dev_panel.gd")
 	dev = DevPanel.new()
+	ui_layer.add_child(dev)
 	dev.setup(self)
-	hud.add_child(dev)
 	dev.visible = false
 	_spawn_mode()
 	if mode != "BOMB DEFUSAL":
@@ -116,6 +129,10 @@ func _build_post() -> void:
 	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	post_mat = Gfx.shader_mat("res://shaders/bodycam_post.gdshader")
 	post.material = post_mat
+	var fx := SessionState.fx_strength
+	var fxd := {"barrel": 0.07, "chroma": 0.0011, "grain": 0.018, "codec": 0.04, "bloom_amt": 0.35}
+	for k in fxd:
+		post_mat.set_shader_parameter(k, float(fxd[k]) * fx)
 	cl.add_child(post)
 
 
@@ -168,7 +185,7 @@ func _spawn_tf(team: String) -> Transform3D:
 
 func _spawn_mode() -> void:
 	match mode:
-		"ONLINE TDM":
+		"ONLINE TDM", "ONLINE RIG":
 			Net.attach_game(self)
 		"BOMB DEFUSAL":
 			bomb = BombMode.new()
@@ -252,7 +269,7 @@ func _on_player_died(attacker: Node) -> void:
 	if mode == "BOMB DEFUSAL":
 		bomb.player_died()
 		return
-	if mode == "ONLINE TDM":
+	if online or Net.active:
 		return
 	if mode != "TRAINING RIG" and attacker is Bot:
 		score["RED"] += 1
@@ -271,20 +288,22 @@ func _respawn_player() -> void:
 
 
 func _check_end() -> void:
-	if mode == "TRAINING RIG" or ended:
+	if mode == "TRAINING RIG" or ended or Net.active:
 		return
 	for tm in ["BLUE", "RED"]:
 		if score[tm] >= limit:
 			ended = true
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			player.paused_input = true
-			hud.show_end("VICTORY" if tm == "BLUE" else "DEFEAT")
+			hud.show_end("Победа" if tm == "BLUE" else "Поражение")
 			Sfx.play_ui("ui_click")
 
 
 func score_text() -> String:
 	if bomb:
 		return bomb.score_text()
+	if Net.active and (mode == "ONLINE RIG" or mode == "TRAINING RIG"):
+		return "Полигон по сети  //  игроков: %d" % maxi(Net.peers.size(), Net.names.size())
 	if mode == "ONLINE TDM":
 		return "ONLINE TDM   BLUE %d : %d RED   (FIRST TO %d)   //   %s" % [score.BLUE, score.RED, limit, Net.room.name]
 	match mode:
@@ -343,12 +362,16 @@ func _process(delta: float) -> void:
 	post_mat.set_shader_parameter("blur", 2.5 if player.wheel_open else (3.0 if player.busy_heal and false else 0.0))
 	post_mat.set_shader_parameter("shake", clampf(player._shake, 0.0, 1.0))
 	post_mat.set_shader_parameter("pulse", (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)) * hp_k)
-	if Input.is_action_just_pressed("pause") and not ended and player.alive:
-		set_paused(not paused)
-	if Input.is_action_just_pressed("dev_panel") and not paused:
-		dev.visible = not dev.visible
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if dev.visible else Input.MOUSE_MODE_CAPTURED
-		player.paused_input = dev.visible
+	if Input.is_action_just_pressed("pause") and not ended:
+		if dev.visible:
+			close_admin()
+		else:
+			set_paused(not paused)
+	if Input.is_action_just_pressed("dev_panel") and not paused and admin_allowed():
+		if dev.visible:
+			close_admin()
+		else:
+			open_admin()
 	if Input.is_action_just_pressed("xray_toggle"):
 		xray_all = not xray_all
 		hud.msgs.append(["X-RAY VIEW " + ("ON" if xray_all else "OFF"), 0.0])
@@ -363,10 +386,36 @@ func _ready_connect_player() -> void:
 	player.xray.connect(func(z, s): _xray_fx = 1.0)
 
 
+func admin_allowed() -> bool:
+	return mode == "TRAINING RIG" and (not Net.active or Net.is_host)
+
+
+func open_admin() -> void:
+	if not admin_allowed():
+		return
+	dev.open()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	player.paused_input = true
+
+
+func close_admin() -> void:
+	dev.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player.paused_input = _round_lock()
+
+
+func _round_lock() -> bool:
+	return bomb != null and bomb.state == "FREEZE"
+
+
 func set_paused(p: bool) -> void:
 	paused = p
 	get_tree().paused = p and not Net.active
-	hud.show_pause(p)
+	player.paused_input = p or _round_lock()
+	if p:
+		menu.open_menu()
+	else:
+		menu.close_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED
 	Engine.time_scale = 1.0 if not p else 1.0
 
@@ -391,5 +440,5 @@ func to_lobby() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and not paused and not ended and is_instance_valid(player) and player.alive and dev and not dev.visible:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and not paused and not ended and is_instance_valid(player) and dev and not dev.visible:
 		set_paused(true)

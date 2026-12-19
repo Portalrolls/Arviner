@@ -25,6 +25,7 @@ var _held_trigger := false
 var _switch_lock := 0.0
 var def: Dictionary = {}
 var enabled := true
+var no_cd := false          # admin option: no fire delay, instant reload, endless grenades
 
 
 func setup(p: Node, viewmodel: ViewModel, camera: Camera3D) -> void:
@@ -138,7 +139,7 @@ func fire() -> void:
 		if reserves[slot] > 0 or infinite_ammo:
 			reload()
 		return
-	_next_fire = now + def.interval
+	_next_fire = now if no_cd else now + def.interval
 	if not infinite_ammo:
 		mags[slot] -= 1
 	_shots += 1
@@ -192,7 +193,7 @@ func fire() -> void:
 		get_tree().create_timer(0.3).timeout.connect(func():
 			var e := vm.get_marker("Eject")
 			if e: FX.eject_casing(e.global_position, e.global_transform.basis, true))
-		_next_fire = now + def.interval
+		_next_fire = now if no_cd else now + def.interval
 	var pk: float = 0.5 if ads > 0.5 else 1.0
 	player.add_recoil(def.recoil_pitch * pk * (0.85 + randf() * 0.3), randf_range(-def.recoil_yaw, def.recoil_yaw) * pk)
 	Combat.noise(get_tree(), player.global_position, 55.0, player)
@@ -211,6 +212,11 @@ func reload() -> void:
 	if mags[slot] >= cap:
 		return
 	if reserves[slot] <= 0 and not infinite_ammo:
+		return
+	if no_cd:
+		mags[slot] = cap
+		Sfx.play_ui("ui_click", -8.0)
+		changed.emit()
 		return
 	reloading = true
 	var g := slot
@@ -252,7 +258,7 @@ func melee_attack() -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	if now < _next_fire or vm.busy:
 		return
-	_next_fire = now + def.interval
+	_next_fire = now if no_cd else now + def.interval
 	vm.play_melee(_melee_hit)
 
 
@@ -308,7 +314,8 @@ func throw_grenade() -> void:
 		return
 	busy = true
 	reloading = false
-	grenades -= 1
+	if not no_cd:
+		grenades -= 1
 	changed.emit()
 	vm.play_grenade(func():
 		var fwd: Vector3 = -cam.global_transform.basis.z
@@ -322,3 +329,16 @@ func throw_grenade() -> void:
 
 func add_ammo_all() -> void:
 	refill()
+
+
+## Admin/test helper: puts a shop weapon into its slot with full ammo and takes it in hand.
+func give(item_id: String) -> bool:
+	var s := WeaponDefs.set_item(item_id)
+	if s < 0:
+		return false
+	mags[s] = WeaponDefs.DEFS[s].mag
+	reserves[s] = WeaponDefs.DEFS[s].reserve
+	reloading = false
+	busy = false
+	select(s, true)
+	return true

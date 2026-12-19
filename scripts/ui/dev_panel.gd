@@ -1,76 +1,216 @@
 extends PanelContainer
-## F2 dev panel: rig testing tools (spawns, wounds, ammo, god mode, slow-mo, x-ray).
+## Admin panel for the training rig (F2 or Esc menu): spawns, wounds, weapons for everyone, cheats.
+## When the rig is open to the network, weapons and heals can be sent to individual players.
+
+const TABS := [["scene", "Сцена"], ["weapons", "Оружие"], ["players", "Игроки"], ["options", "Параметры"]]
 
 var game: Node
+var tab := "scene"
+var body: VBoxContainer
 var info: Label
+var tab_row: HBoxContainer
+var target := 0            # 0 = me, -1 = every player, otherwise a peer id
+var _acc := 0.0
 
 
 func setup(g: Node) -> void:
 	game = g
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_TOP_LEFT)
-	position = Vector2(30, 150)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.04, 0.05, 0.88)
-	sb.border_color = Color(0.2, 0.9, 1.0, 0.7)
-	sb.set_border_width_all(1)
-	sb.set_content_margin_all(12)
-	add_theme_stylebox_override("panel", sb)
+	theme = UIKit.make_theme()
+	anchor_left = 1.0
+	anchor_right = 1.0
+	anchor_top = 0.0
+	anchor_bottom = 1.0
+	offset_left = -600.0
+	offset_right = -32.0
+	offset_top = 32.0
+	offset_bottom = -32.0
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 12)
 	add_child(v)
-	var t := Label.new()
-	t.text = "TEST RIG  //  DEV PANEL"
-	t.add_theme_color_override("font_color", Color(0.4, 0.95, 1.0))
-	v.add_child(t)
-	info = Label.new()
+	var hd := HBoxContainer.new()
+	var t := UIKit.label("Админ-панель", UIKit.S_HEAD)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hd.add_child(t)
+	hd.add_child(UIKit.button("Закрыть", func(): game.close_admin()))
+	v.add_child(hd)
+	info = UIKit.caption("")
 	v.add_child(info)
-	_row(v, [["SPAWN ENEMY", func(): _spawn("RED", false, false)], ["SPAWN ALLY", func(): _spawn("BLUE", false, false)]])
-	_row(v, [["SPAWN DUMMY", func(): _spawn("RED", true, false)], ["MOVING TARGET", func(): _spawn("RED", false, true)]])
-	_row(v, [["KILL ALL BOTS", func(): _kill_all()], ["FREEZE AI", func(): _toggle_freeze()]])
-	_row(v, [["WOUND HEAD", func(): _wound("HEAD")], ["WOUND TORSO", func(): _wound("TORSO")]])
-	_row(v, [["WOUND L ARM", func(): _wound("L_ARM")], ["WOUND R ARM", func(): _wound("R_ARM")]])
-	_row(v, [["WOUND L LEG", func(): _wound("L_LEG")], ["WOUND R LEG", func(): _wound("R_LEG")]])
-	_row(v, [["HEAL FULL", func(): _heal()], ["REFILL ALL", func(): _refill()]])
-	_row(v, [["GOD MODE", func(): game.player.god_mode = not game.player.god_mode], ["INFINITE AMMO", func(): game.player.ws.infinite_ammo = not game.player.ws.infinite_ammo]])
-	_row(v, [["X-RAY ALL (F3)", func(): game.xray_all = not game.xray_all], ["INFINITE BANDAGES", func(): game.player.infinite_bandages = not game.player.infinite_bandages]])
-	_row(v, [["DIFFICULTY +", func(): SessionState.difficulty = (SessionState.difficulty + 1) % 4], ["SHOW FPS", func(): game.hud.fps_on = not game.hud.fps_on]])
-	var sl := HBoxContainer.new()
-	var lb := Label.new()
-	lb.text = "TIME SCALE"
-	sl.add_child(lb)
-	var hs := HSlider.new()
-	hs.min_value = 0.1
-	hs.max_value = 1.5
-	hs.step = 0.05
-	hs.value = 1.0
-	hs.custom_minimum_size = Vector2(160, 20)
-	hs.value_changed.connect(func(val): Engine.time_scale = val)
-	sl.add_child(hs)
-	v.add_child(sl)
-	var hint := Label.new()
-	hint.text = "F2 closes the panel"
-	hint.modulate = Color(1, 1, 1, 0.5)
-	v.add_child(hint)
+	tab_row = HBoxContainer.new()
+	v.add_child(tab_row)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	sc.add_child(body)
+	_show(tab)
 
 
-func _row(parent: Control, items: Array) -> void:
-	var h := HBoxContainer.new()
+func open() -> void:
+	visible = true
+	_show(tab)
+
+
+func _show(key: String) -> void:
+	tab = key
+	for c in tab_row.get_children():
+		tab_row.remove_child(c)
+		c.queue_free()
+	for tb in TABS:
+		var k: String = tb[0]
+		tab_row.add_child(UIKit.choice(tb[1], k == tab, func(): _show(k)))
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+	match tab:
+		"scene": _tab_scene()
+		"weapons": _tab_weapons()
+		"players": _tab_players()
+		"options": _tab_options()
+
+
+func _grid(parent: Control, items: Array) -> void:
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
 	for it in items:
-		var b := Button.new()
-		b.text = it[0]
-		b.custom_minimum_size = Vector2(150, 30)
-		b.pressed.connect(it[1])
-		b.pressed.connect(func(): Sfx.play_ui("ui_click", -6.0))
-		h.add_child(b)
-	parent.add_child(h)
+		var b := UIKit.button(it[0], it[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(b)
+	parent.add_child(g)
 
 
-func _process(_d: float) -> void:
+func _tab_scene() -> void:
+	body.add_child(UIKit.caption("Боты и мишени"))
+	_grid(body, [["Враг", func(): _spawn("RED", false, false)], ["Союзник", func(): _spawn("BLUE", false, false)],
+		["Манекен", func(): _spawn("RED", true, false)], ["Движущаяся мишень", func(): _spawn("RED", false, true)],
+		["Убрать всех ботов", func(): _kill_all()], ["Заморозить ИИ", func(): _toggle_freeze()]])
+	body.add_child(UIKit.rule())
+	body.add_child(UIKit.caption("Ранения"))
+	_grid(body, [["Голова", func(): _wound("HEAD")], ["Торс", func(): _wound("TORSO")],
+		["Левая рука", func(): _wound("L_ARM")], ["Правая рука", func(): _wound("R_ARM")],
+		["Левая нога", func(): _wound("L_LEG")], ["Правая нога", func(): _wound("R_LEG")],
+		["Вылечить", func(): _heal()], ["Пополнить всё", func(): _refill()]])
+
+
+func _tab_weapons() -> void:
+	body.add_child(UIKit.caption("Кому выдавать"))
+	var opt := OptionButton.new()
+	opt.add_item("Мне", 0)
+	if Net.active and Net.is_host:
+		opt.add_item("Всем игрокам", 1)
+		for id in Net.peers:
+			if id != 1:
+				opt.add_item(Net.peers[id].name, 100 + id)
+	var cur := 0
+	for i in opt.item_count:
+		var iid := opt.get_item_id(i)
+		if (target == 0 and iid == 0) or (target == -1 and iid == 1) or (target > 1 and iid == 100 + target):
+			cur = i
+	opt.select(cur)
+	opt.item_selected.connect(func(ix):
+		var iid := opt.get_item_id(ix)
+		target = 0 if iid == 0 else (-1 if iid == 1 else iid - 100))
+	body.add_child(opt)
+	body.add_child(UIKit.rule())
+	for it in Shop.ITEMS:
+		if it.cat == "GEAR":
+			continue
+		var h := HBoxContainer.new()
+		var l := UIKit.label(it.name)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		h.add_child(UIKit.button("Выдать", func(): _give(it.id)))
+		body.add_child(h)
+	body.add_child(UIKit.rule())
+	body.add_child(UIKit.button("Выдать всё оружие мне", func(): _give_all_me()))
+	body.add_child(UIKit.caption("В слот попадает последнее выданное оружие этого типа. Выбирайте слоты клавишами 1-5."))
+
+
+func _tab_players() -> void:
+	if not (Net.active and Net.is_host):
+		body.add_child(UIKit.caption("Сервер не открыт. Нажмите Esc и выберите «Открыть для сети»."))
+		return
+	var n := 0
+	for id in Net.peers:
+		if id == 1:
+			continue
+		n += 1
+		var p: Dictionary = Net.peers[id]
+		var l := UIKit.label("%s   (убийств %d, смертей %d)" % [p.name, p.k, p.d])
+		body.add_child(l)
+		var pid: int = id
+		var h := HBoxContainer.new()
+		h.add_child(UIKit.button("Вылечить", func(): Net.admin_heal(pid)))
+		h.add_child(UIKit.button("Выдать выбранное", func(): target = pid; _show("weapons")))
+		h.add_child(UIKit.button("Выгнать", func(): Net.admin_kick(pid); _show("players")))
+		body.add_child(h)
+		body.add_child(UIKit.rule())
+	if n == 0:
+		body.add_child(UIKit.caption("Других игроков пока нет."))
+	body.add_child(UIKit.button("Обновить список", func(): _show("players")))
+
+
+func _tab_options() -> void:
+	var p: Player = game.player
+	body.add_child(UIKit.check("Бессмертие", p.god_mode, func(on): p.god_mode = on))
+	body.add_child(UIKit.check("Бесконечные патроны", p.ws.infinite_ammo, func(on): p.ws.infinite_ammo = on))
+	body.add_child(UIKit.check("Без задержки между выстрелами и перезарядки", p.ws.no_cd, func(on): _set_nocd(on)))
+	body.add_child(UIKit.check("Бесконечные бинты", p.infinite_bandages, func(on): p.infinite_bandages = on))
+	body.add_child(UIKit.check("Бронепластины (-20% урона)", p.armor_mult < 1.0, func(on): p.armor_mult = 0.8 if on else 1.0))
+	body.add_child(UIKit.check("Рентген всех (F3)", game.xray_all, func(on): game.xray_all = on))
+	body.add_child(UIKit.check("Показывать FPS", game.hud.fps_on, func(on): game.hud.fps_on = on))
+	body.add_child(UIKit.rule())
+	body.add_child(UIKit.stepper(
+		func(): return "Сложность: " + SessionState.DIFFICULTIES[SessionState.difficulty],
+		func(): SessionState.difficulty = (SessionState.difficulty + 3) % 4,
+		func(): SessionState.difficulty = (SessionState.difficulty + 1) % 4))
+	body.add_child(UIKit.slider_row("Скорость времени", 0.1, 1.5, Engine.time_scale, func(val): Engine.time_scale = val, "%.2f"))
+	if Net.active:
+		body.add_child(UIKit.caption("Пока открыт сервер, меняйте скорость времени осторожно: она влияет на вашу симуляцию."))
+
+
+func _give_all_me() -> void:
+	for it in Shop.ITEMS:
+		if it.cat != "GEAR":
+			game.player.ws.give(it.id)
+
+
+func _set_nocd(on: bool) -> void:
+	game.player.ws.no_cd = on
+	if Net.active and Net.is_host:
+		Net.admin_nocd(on)
+
+
+func _give(item_id: String) -> void:
+	if target == 0 or not Net.active:
+		game.player.ws.give(item_id)
+	elif target == -1:
+		game.player.ws.give(item_id)
+		for id in Net.peers:
+			if id != 1:
+				Net.admin_give(id, item_id)
+	else:
+		Net.admin_give(target, item_id)
+	Sfx.play_ui("draw", -8.0)
+
+
+func _process(delta: float) -> void:
 	if not visible:
 		return
+	_acc += delta
+	if _acc < 0.25:
+		return
+	_acc = 0.0
 	var p: Player = game.player
-	info.text = "HP %d   BOTS %d   GOD %s   INF AMMO %s   FREEZE %s   X-RAY %s" % [int(p.hp), game.bots.size(), p.god_mode, p.ws.infinite_ammo, game.freeze_ai, game.xray_all]
+	var net_txt := ""
+	if Net.active:
+		net_txt = "   Сервер: %d игр." % Net.peers.size() if Net.is_host else "   Подключено к серверу"
+	info.text = "Здоровье %d   Боты %d%s" % [int(p.hp), game.bots.size(), net_txt]
 
 
 func _spawn(team: String, frozen: bool, passive: bool) -> void:

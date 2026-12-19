@@ -32,6 +32,8 @@ var _pending := {}              # server: id -> connect time
 var _ended := false
 var _last_heal_t := 0.0
 var _base_defs := {}
+var port := 0
+var nocd := false               # rig room: no fire delay (server relaxes its rate limits)
 
 
 static func hash_pw(pw: String) -> String:
@@ -39,7 +41,7 @@ static func hash_pw(pw: String) -> String:
 
 
 # ------------------------------------------------------------------ setup
-func host(port: int, pname: String, password: String, map: String) -> Error:
+func host(port: int, pname: String, password: String, map: String, mode: String = "ONLINE TDM") -> Error:
 	close()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(port, MAX_PLAYERS - 1)
@@ -54,12 +56,14 @@ func host(port: int, pname: String, password: String, map: String) -> Error:
 		status.emit("ENCRYPTION UNAVAILABLE (%d)" % e2)
 		return e2
 	multiplayer.multiplayer_peer = peer
+	self.port = port
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	active = true
 	is_host = true
 	my_id = 1
-	room = {"map": map, "mode": "ONLINE TDM", "limit": 20, "hash": hash_pw(password), "name": pname + "'S ROOM"}
+	room = {"map": map, "mode": mode, "limit": 20, "hash": hash_pw(password), "name": pname + "'S ROOM"}
+	nocd = false
 	peers.clear()
 	peers[1] = _new_info(_clean_name(pname), "BLUE")
 	names[1] = peers[1].name
@@ -68,6 +72,19 @@ func host(port: int, pname: String, password: String, map: String) -> Error:
 	_ended = false
 	_build_base_defs()
 	return OK
+
+
+## Opens the running training rig to the network (the host keeps playing in the current scene).
+func host_live(g: Node, port: int, pname: String, password: String) -> Error:
+	var err := host(port, pname, password, SessionState.selected_map, "ONLINE RIG")
+	if err != OK:
+		return err
+	attach_game(g)
+	return OK
+
+
+func is_rig() -> bool:
+	return room.mode == "ONLINE RIG"
 
 
 func join(addr: String, port: int, pname: String, password: String) -> Error:
@@ -276,6 +293,8 @@ func _s_ready() -> void:
 	_c_roster.rpc_id(id, roster, score["BLUE"], score["RED"])
 	_to_others_ready(id, "_c_join", [id, info.name, info.team])
 	_c_spawn.rpc_id(id, _spawn_index(info.team))
+	if nocd:
+		_c_flags.rpc_id(id, true)
 	_apply_join(id, info.name, info.team)
 
 
@@ -456,7 +475,7 @@ func _s_fx(wid: String, origin: Vector3, dir: Vector3) -> void:
 func _server_fx(id: int, wid: String, origin: Vector3, dir: Vector3) -> void:
 	if not peers.has(id) or not peers[id].alive or not WEAPON_IDS.has(wid) or not _finite3(origin) or not _finite3(dir):
 		return
-	if not _rate_ok(id, 40):
+	if not _rate_ok(id, 400 if nocd else 40):
 		return
 	for oid in peers:
 		if oid != id and oid != 1 and peers[oid].ready:
@@ -504,11 +523,11 @@ func _server_hit(shooter: int, target: int, zone: String, wid: String, origin: V
 	var s: Dictionary = peers[shooter]
 	var t: Dictionary = peers[target]
 	var now := _now()
-	if not (s.alive and t.alive and s.ready and t.ready) or s.team == t.team or now < t.protect:
+	if not (s.alive and t.alive and s.ready and t.ready) or (s.team == t.team and not is_rig()) or now < t.protect:
 		return
 	if not Combat.ZONE_MULT.has(zone) or not _base_defs.has(wid) or not _finite3(origin) or not _finite3(hit_pos):
 		return
-	if not _rate_ok(shooter, 80):
+	if not _rate_ok(shooter, 600 if nocd else 80):
 		return
 	var def: Dictionary = _base_defs[wid]
 	# token bucket per shooter: pellets per interval with a little slack
@@ -516,9 +535,10 @@ func _server_hit(shooter: int, target: int, zone: String, wid: String, origin: V
 	var rate: float = float(pel) / maxf(def.interval, 0.05) * 1.3
 	s.tokens = minf(s.tokens + (now - s.tok_t) * rate, float(pel) * 2.0 + 1.0)
 	s.tok_t = now
-	if s.tokens < 1.0:
-		return
-	s.tokens -= 1.0
+	if not nocd:
+		if s.tokens < 1.0:
+			return
+		s.tokens -= 1.0
 	# geometry: shooter near the claimed origin, target near the claimed hit point, in range, line of sight
 	var eye: Vector3 = (s.pos as Vector3) + Vector3(0, 1.6, 0)
 	var reach: float = def.range + 3.0
@@ -594,7 +614,7 @@ func _kill(target: int, killer: int, wid: String) -> void:
 		score[peers[killer].team] += 1
 	_to_client(target, "_c_die", [])
 	_bcast("_c_kill", [killer, target, wid, score["BLUE"], score["RED"]])
-	if killer != 0 and score[peers[killer].team] >= room.limit and not _ended:
+	if killer != 0 and not is_rig() and score[peers[killer].team] >= room.limit and not _ended:
 		_ended = true
 		_bcast("_c_end", [peers[killer].team])
 
@@ -652,7 +672,7 @@ func _apply_end(winner: String) -> void:
 	game.ended = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game.player.paused_input = true
-	game.hud.show_end("VICTORY" if winner == my_team else "DEFEAT")
+	game.hud.show_end("Победа" if winner == my_team else "Поражение")
 
 
 func _sync_score() -> void:
@@ -697,3 +717,58 @@ func _to_others_ready(except_id: int, method: String, args: Array) -> void:
 		if id != 1 and id != except_id and peers[id].ready:
 			match method:
 				"_c_join": _c_join.rpc_id(id, args[0], args[1], args[2])
+
+
+# ------------------------------------------------------------------ admin (training rig room)
+func admin_give(id: int, item_id: String) -> void:
+	if not (is_host and is_rig() and peers.has(id)):
+		return
+	if id == 1:
+		if game:
+			game.player.ws.give(item_id)
+	else:
+		_c_give.rpc_id(id, item_id)
+
+
+func admin_nocd(on: bool) -> void:
+	if not (is_host and is_rig()):
+		return
+	nocd = on
+	for id in peers:
+		if id != 1 and peers[id].ready:
+			_c_flags.rpc_id(id, on)
+
+
+func admin_heal(id: int) -> void:
+	if not (is_host and is_rig() and peers.has(id)):
+		return
+	peers[id].hp = 100.0
+	if id != 1:
+		_c_heal.rpc_id(id)
+
+
+func admin_kick(id: int) -> void:
+	if is_host and id != 1 and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _c_give(item_id: String) -> void:
+	if is_rig() and game and Shop.item(item_id).has("slot"):
+		game.player.ws.give(item_id)
+		game.hud.add_feed("Получено: " + str(Shop.item(item_id).name), Color(0.7, 1.0, 0.7))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _c_flags(on: bool) -> void:
+	if is_rig() and game:
+		game.player.ws.no_cd = on
+		game.hud.add_feed("Без задержки и перезарядки: " + ("вкл" if on else "выкл"), Color(0.7, 1.0, 0.7))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _c_heal() -> void:
+	if is_rig() and game and game.player.alive:
+		game.player.hp = game.player.max_hp
+		game.player.bleed.clear()
+		game.player.wound_dmg.clear()

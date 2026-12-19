@@ -49,17 +49,25 @@ static func apply_loadout(loadout: Dictionary) -> void:
 		_base = DEFS.duplicate(true)
 	DEFS = _base.duplicate(true)
 	for slot_key in loadout:
-		var item: Dictionary = Shop.item(loadout[slot_key])
-		if item.is_empty() or not item.has("slot"):
-			continue
-		var slot: int = item.slot
-		var d: Dictionary = (_base[slot] as Dictionary).duplicate(true)
-		for k in item.get("stats", {}):
-			d[k] = item.stats[k]
-		d["name"] = item.name
-		d["short"] = item.get("short", item.name)
-		d["variant"] = item.get("variant", "")
-		DEFS[slot] = d
+		set_item(loadout[slot_key])
+
+
+## Puts a shop weapon into its slot. Returns the slot, or -1 if the id is not a weapon.
+static func set_item(item_id: String) -> int:
+	if _base.is_empty():
+		_base = DEFS.duplicate(true)
+	var item: Dictionary = Shop.item(item_id)
+	if item.is_empty() or not item.has("slot"):
+		return -1
+	var slot: int = item.slot
+	var d: Dictionary = (_base[slot] as Dictionary).duplicate(true)
+	for k in item.get("stats", {}):
+		d[k] = item.stats[k]
+	d["name"] = item.name
+	d["short"] = item.get("short", item.name)
+	d["variant"] = item.get("variant", "")
+	DEFS[slot] = d
+	return slot
 
 
 static func get_def(slot: int) -> Dictionary:

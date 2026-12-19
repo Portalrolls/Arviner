@@ -4,7 +4,7 @@ extends Node
 const MAPS := ["TRAINING RIG", "WAREHOUSE", "URBAN BLOCK", "INDUSTRIAL YARD", "VALLEY OUTPOST"]
 const MODES := ["TRAINING RIG", "1V1 DUEL", "TEAM DEATHMATCH", "BOMB DEFUSAL"]
 const PROFILE_PATH := "user://arviner_profile.cfg"
-const DIFFICULTIES := ["ROOKIE", "REGULAR", "VETERAN", "ELITE"]
+const DIFFICULTIES := ["Новичок", "Обычный", "Ветеран", "Элита"]
 
 var selected_map := "TRAINING RIG"
 var selected_mode := "TRAINING RIG"
@@ -22,6 +22,11 @@ var rounds_to_win := 5
 var credits := 2000
 var owned: Array = ["carbine", "pistol", "knife"]
 var loadout := {"PRIMARY": "carbine", "SIDEARM": "pistol", "MELEE": "knife"}
+var fullscreen := false
+var vsync := true
+var fx_strength := 1.0                # bodycam filter intensity (0 = clean image)
+var show_fps := false
+var servers: Array = []               # saved servers: {"name","addr","port"}
 var gear: Array = []                  # equipped gear item ids
 
 var kills := 0
@@ -46,6 +51,12 @@ func difficulty_params() -> Dictionary:
 
 func _ready() -> void:
 	load_profile()
+	apply_display()
+
+
+func apply_display() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 
 
 func load_profile() -> void:
@@ -59,6 +70,15 @@ func load_profile() -> void:
 	player_name = str(cf.get_value("p", "name", player_name))
 	mouse_sensitivity = float(cf.get_value("p", "sens", mouse_sensitivity))
 	fov = float(cf.get_value("p", "fov", fov))
+	master_volume = float(cf.get_value("p", "vol", master_volume))
+	show_timestamp = bool(cf.get_value("p", "stamp", show_timestamp))
+	fullscreen = bool(cf.get_value("p", "fullscreen", fullscreen))
+	vsync = bool(cf.get_value("p", "vsync", vsync))
+	fx_strength = float(cf.get_value("p", "fx", fx_strength))
+	show_fps = bool(cf.get_value("p", "fps", show_fps))
+	servers = cf.get_value("p", "servers", servers)
+	bots_per_team = int(cf.get_value("p", "bots", bots_per_team))
+	difficulty = int(cf.get_value("p", "diff", difficulty))
 
 
 func save_profile() -> void:
@@ -70,6 +90,15 @@ func save_profile() -> void:
 	cf.set_value("p", "name", player_name)
 	cf.set_value("p", "sens", mouse_sensitivity)
 	cf.set_value("p", "fov", fov)
+	cf.set_value("p", "vol", master_volume)
+	cf.set_value("p", "stamp", show_timestamp)
+	cf.set_value("p", "fullscreen", fullscreen)
+	cf.set_value("p", "vsync", vsync)
+	cf.set_value("p", "fx", fx_strength)
+	cf.set_value("p", "fps", show_fps)
+	cf.set_value("p", "servers", servers)
+	cf.set_value("p", "bots", bots_per_team)
+	cf.set_value("p", "diff", difficulty)
 	cf.save(PROFILE_PATH)
 
 

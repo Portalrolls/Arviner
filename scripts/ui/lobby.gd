@@ -1,53 +1,47 @@
 extends Node3D
-## 3D lobby: turntable operator with selectable weapon, map cards, mode/difficulty selection.
+## Main menu: a 3D stage with the operator, and flat menu sections (play, servers, armory, settings).
 
 const MAP_INFO := {
-	"TRAINING RIG": {"tag": "INDOOR  //  TEST HALL", "desc": "Firing lanes, dummies, moving targets, medical corner. Full dev panel.", "col": Color(0.25, 0.32, 0.4),
+	"TRAINING RIG": {"tag": "Помещение", "desc": "Полигон: стрельбище, мишени, движущиеся цели, медпункт. Админ-панель на F2.", "col": Color(0.25, 0.32, 0.4),
 		"rects": [Rect2(0.05, 0.05, 0.9, 0.9), Rect2(0.15, 0.25, 0.1, 0.3), Rect2(0.35, 0.3, 0.1, 0.25), Rect2(0.55, 0.25, 0.1, 0.3), Rect2(0.75, 0.3, 0.1, 0.25), Rect2(0.1, 0.7, 0.35, 0.2), Rect2(0.7, 0.65, 0.2, 0.25)]},
-	"WAREHOUSE": {"tag": "INDOOR  //  CLOSE QUARTERS", "desc": "Shelving aisles, catwalk, flickering light and dust shafts.", "col": Color(0.3, 0.27, 0.2),
+	"WAREHOUSE": {"tag": "Помещение", "desc": "Склад: стеллажи, мостик, мигающий свет и пыль в лучах.", "col": Color(0.3, 0.27, 0.2),
 		"rects": [Rect2(0.04, 0.06, 0.92, 0.88), Rect2(0.12, 0.18, 0.7, 0.07), Rect2(0.12, 0.34, 0.7, 0.07), Rect2(0.12, 0.5, 0.7, 0.07), Rect2(0.12, 0.66, 0.7, 0.07), Rect2(0.88, 0.1, 0.05, 0.8)]},
-	"URBAN BLOCK": {"tag": "OUTDOOR  //  RAIN, DUSK", "desc": "Streets, buildings, cars and neon. Wet asphalt reflects everything.", "col": Color(0.22, 0.26, 0.36),
+	"URBAN BLOCK": {"tag": "Улица, дождь, сумерки", "desc": "Улицы, дома, машины и неон. Мокрый асфальт отражает свет.", "col": Color(0.22, 0.26, 0.36),
 		"rects": [Rect2(0.04, 0.05, 0.28, 0.28), Rect2(0.68, 0.05, 0.28, 0.25), Rect2(0.04, 0.67, 0.26, 0.28), Rect2(0.7, 0.67, 0.26, 0.28), Rect2(0.04, 0.42, 0.18, 0.16), Rect2(0.78, 0.42, 0.18, 0.16)]},
-	"INDUSTRIAL YARD": {"tag": "OUTDOOR  //  SUNSET", "desc": "Container maze, tanks, a crane and steam under a low sun.", "col": Color(0.4, 0.27, 0.18),
+	"INDUSTRIAL YARD": {"tag": "Улица, закат", "desc": "Промзона: лабиринт контейнеров, цистерны, кран и пар под низким солнцем.", "col": Color(0.4, 0.27, 0.18),
 		"rects": [Rect2(0.08, 0.1, 0.12, 0.1), Rect2(0.28, 0.1, 0.1, 0.12), Rect2(0.62, 0.1, 0.12, 0.1), Rect2(0.8, 0.2, 0.1, 0.12), Rect2(0.08, 0.7, 0.12, 0.1), Rect2(0.3, 0.8, 0.1, 0.1), Rect2(0.62, 0.78, 0.12, 0.1), Rect2(0.8, 0.66, 0.1, 0.12), Rect2(0.42, 0.4, 0.14, 0.2), Rect2(0.2, 0.42, 0.1, 0.1)]},
-	"VALLEY OUTPOST": {"tag": "OUTDOOR  //  DAYLIGHT", "desc": "Pine valley with cabins, a watch tower, trenches and long sightlines. Bomb sites A and B.", "col": Color(0.22, 0.34, 0.2),
+	"VALLEY OUTPOST": {"tag": "Улица, день", "desc": "Сосновая долина: домики, вышка, окопы и длинные директрисы. Две точки закладки, A и B.", "col": Color(0.22, 0.34, 0.2),
 		"rects": [Rect2(0.1, 0.1, 0.16, 0.14), Rect2(0.7, 0.55, 0.16, 0.14), Rect2(0.45, 0.06, 0.08, 0.1), Rect2(0.12, 0.7, 0.2, 0.05), Rect2(0.62, 0.8, 0.22, 0.05), Rect2(0.3, 0.4, 0.4, 0.04)]},
 }
 const MODE_INFO := {
-	"TRAINING RIG": "Free practice. Dummies, moving targets, dev panel (F2), no limits.",
-	"1V1 DUEL": "You against a single bot. First to 10 eliminations.",
-	"BOMB DEFUSAL": "Attackers plant the C4 on site A or B, defenders stop them. Hold C to plant or defuse. First to the round limit wins.",
-	"TEAM DEATHMATCH": "Blue against Red with bots on both sides. First team to the score limit wins.",
+	"TRAINING RIG": "Свободная практика: мишени, манекены, админ-панель (F2), без ограничений.",
+	"1V1 DUEL": "Вы против одного бота. Играют до 10 убийств.",
+	"BOMB DEFUSAL": "Нападающие закладывают C4 на точку A или B, защитники мешают. Закладка и разминирование - удержание C. Играют до заданного числа раундов.",
+	"TEAM DEATHMATCH": "Синие против красных, боты с обеих сторон. Побеждает команда, первой набравшая лимит убийств.",
 }
+const SECTIONS := [["play", "Играть"], ["servers", "Сервера"], ["armory", "Арсенал"], ["settings", "Настройки"]]
 
 var ui: Control
 var human: Humanoid
 var cam: Camera3D
 var pivot: Node3D
 var t := 0.0
-var wpn_idx := 0
-var wpn_label: Label
-var map_cards: Array = []
-var mode_btns: Array = []
-var mode_desc: Label
-var map_desc: Label
-var bots_label: Label
-var diff_label: Label
 var drag := false
 var yaw_vel := 0.0
-var side_btn: Button
-var rounds_label: Label
+var section := "play"
+var nav_buttons := {}
+var body: VBoxContainer
+var footer: HBoxContainer
+var head_label: Label
 var credits_label: Label
-var armory_panel: PanelContainer
-var online_panel: PanelContainer
 var shop_cat := "PRIMARY"
-var shop_list: VBoxContainer
-var shop_title: Label
 var net_status: Label
+var f_name: LineEdit
 var f_addr: LineEdit
 var f_port: LineEdit
 var f_pass: LineEdit
-var f_name: LineEdit
+var f_srv: LineEdit
+var _start_btn: Button
 
 
 func _ready() -> void:
@@ -56,6 +50,10 @@ func _ready() -> void:
 	get_tree().paused = false
 	_build_scene()
 	_build_ui()
+	if not Net.status.is_connected(_on_net_status):
+		Net.status.connect(_on_net_status)
+	if not Net.accepted.is_connected(_on_net_accepted):
+		Net.accepted.connect(_on_net_accepted)
 	var st := Sfx.loop_stream("ambience_hum")
 	if st:
 		var p := AudioStreamPlayer.new()
@@ -64,6 +62,13 @@ func _ready() -> void:
 		p.volume_db = -24.0
 		add_child(p)
 		p.play()
+
+
+func _exit_tree() -> void:
+	if Net.status.is_connected(_on_net_status):
+		Net.status.disconnect(_on_net_status)
+	if Net.accepted.is_connected(_on_net_accepted):
+		Net.accepted.disconnect(_on_net_accepted)
 
 
 func _build_scene() -> void:
@@ -183,468 +188,376 @@ func _build_scene() -> void:
 	human = Humanoid.new()
 	human.is_display = true
 	pivot.add_child(human)
-	human.build(Color(0.2, 0.45, 0.95), 2)
+	human.build(Color(0.2, 0.45, 0.95), 3)
 	human.equip(WeaponDefs.DEFS[0].id)
-	pivot.rotation.y = deg_to_rad(-25)
+	pivot.rotation.y = PI + deg_to_rad(-25)
 	cam = Camera3D.new()
 	cam.fov = 38.0
 	cam.position = Vector3(0.0, 1.35, 4.4)
 	add_child(cam)
 	cam.look_at(Vector3(0, 1.0, 0))
+	cam.h_offset = -1.25
 	cam.current = true
 
 
-# ------------------------------------------------------------------ UI
-func _theme() -> Theme:
-	var th := Theme.new()
-	var mk := func(bg: Color, border: Color, bw: int = 1) -> StyleBoxFlat:
-		var s := StyleBoxFlat.new()
-		s.bg_color = bg
-		s.border_color = border
-		s.set_border_width_all(bw)
-		s.content_margin_left = 16
-		s.content_margin_right = 16
-		s.content_margin_top = 8
-		s.content_margin_bottom = 8
-		return s
-	th.set_stylebox("normal", "Button", mk.call(Color(0.06, 0.07, 0.08, 0.85), Color(1, 1, 1, 0.2)))
-	th.set_stylebox("hover", "Button", mk.call(Color(0.14, 0.15, 0.17, 0.95), Color(1.0, 0.8, 0.25, 0.9)))
-	th.set_stylebox("pressed", "Button", mk.call(Color(1.0, 0.8, 0.25, 0.95), Color(1.0, 0.8, 0.25)))
-	th.set_stylebox("disabled", "Button", mk.call(Color(0.05, 0.05, 0.06, 0.6), Color(1, 1, 1, 0.08)))
-	th.set_color("font_color", "Button", Color(0.92, 0.92, 0.9))
-	th.set_color("font_hover_color", "Button", Color(1, 1, 1))
-	th.set_color("font_pressed_color", "Button", Color(0.05, 0.05, 0.05))
-	th.set_color("font_disabled_color", "Button", Color(0.5, 0.5, 0.5))
-	th.set_font_size("font_size", "Button", 18)
-	th.set_font_size("font_size", "Label", 16)
-	th.set_color("font_color", "Label", Color(0.9, 0.92, 0.9))
-	return th
 
-
-class MapCard extends Control:
+# ------------------------------------------------------------------ preview of the map
+class MapPreview extends Control:
 	var info: Dictionary
-	var map_name: String
-	var selected := false
-	var hover := false
-	var cb: Callable
 
-	func _init(n: String, i: Dictionary, c: Callable) -> void:
-		map_name = n
+	func _init(i: Dictionary) -> void:
 		info = i
-		cb = c
-		custom_minimum_size = Vector2(230, 150)
-		mouse_entered.connect(func(): hover = true; queue_redraw(); Sfx.play_ui("ui_hover", -10.0))
-		mouse_exited.connect(func(): hover = false; queue_redraw())
-
-	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			cb.call(map_name)
-			Sfx.play_ui("ui_click")
+		custom_minimum_size = Vector2(340, 200)
 
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
 		var base: Color = info.col
-		draw_rect(r, Color(0.04, 0.05, 0.06, 0.9))
-		var g := Rect2(Vector2(6, 6), Vector2(size.x - 12, size.y - 52))
-		draw_rect(g, base.darkened(0.35))
-		for i in 8:
-			draw_rect(Rect2(g.position + Vector2(0, g.size.y * i / 8.0), Vector2(g.size.x, g.size.y / 8.0)), Color(base.r, base.g, base.b, 0.04 * i))
+		draw_rect(Rect2(Vector2.ZERO, size), base.darkened(0.5))
 		for rc in info.rects:
-			var rr := Rect2(g.position + rc.position * g.size, rc.size * g.size)
-			draw_rect(rr, base.lightened(0.25))
-			draw_rect(rr, base.lightened(0.55), false, 1.0)
-		var f := ThemeDB.fallback_font
-		draw_string(f, Vector2(12, size.y - 28), map_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 18, Color.WHITE)
-		draw_string(f, Vector2(12, size.y - 10), info.tag, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 12, Color(1, 1, 1, 0.6))
-		var bc := Color(1.0, 0.8, 0.25) if selected else (Color(1, 1, 1, 0.6) if hover else Color(1, 1, 1, 0.18))
-		draw_rect(r, bc, false, 3.0 if selected else 1.5)
-		if selected:
-			draw_rect(Rect2(Vector2(size.x - 34, 8), Vector2(26, 16)), Color(1.0, 0.8, 0.25))
-			draw_string(f, Vector2(size.x - 31, 21), "SET", HORIZONTAL_ALIGNMENT_LEFT, 24, 12, Color(0, 0, 0))
+			var rr := Rect2(rc.position * size, rc.size * size)
+			draw_rect(rr, base.lightened(0.2))
+		draw_rect(Rect2(Vector2.ZERO, size), UIKit.LINE, false, 1.0)
 
 
+# ------------------------------------------------------------------ UI shell
 func _build_ui() -> void:
 	var cl := CanvasLayer.new()
 	add_child(cl)
 	ui = Control.new()
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui.theme = _theme()
+	ui.theme = UIKit.make_theme()
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cl.add_child(ui)
-	# left panel
-	var left := PanelContainer.new()
-	left.position = Vector2(40, 40)
-	left.custom_minimum_size = Vector2(400, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.035, 0.04, 0.82)
-	sb.border_color = Color(1, 1, 1, 0.12)
-	sb.set_border_width_all(1)
-	sb.set_content_margin_all(22)
-	left.add_theme_stylebox_override("panel", sb)
-	ui.add_child(left)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 9)
-	left.add_child(v)
-	var title := Label.new()
-	title.text = "ARVINER"
-	title.add_theme_font_size_override("font_size", 56)
-	v.add_child(title)
-	var sub := Label.new()
-	sub.text = "BODYCAM TACTICAL SIMULATION"
-	sub.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
-	sub.add_theme_font_size_override("font_size", 14)
-	v.add_child(sub)
-	v.add_child(HSeparator.new())
-	v.add_child(_label("MODE"))
-	var bg := ButtonGroup.new()
-	for m in SessionState.MODES:
-		var b := Button.new()
-		b.text = m
-		b.toggle_mode = true
-		b.button_group = bg
-		b.button_pressed = (m == SessionState.selected_mode)
-		b.pressed.connect(func(): SessionState.selected_mode = m; mode_desc.text = MODE_INFO[m]; Sfx.play_ui("ui_click"))
-		b.mouse_entered.connect(func(): Sfx.play_ui("ui_hover", -10.0))
-		v.add_child(b)
-		mode_btns.append(b)
-	var hbx := HBoxContainer.new()
-	var arm := Button.new()
-	arm.text = "ARMORY"
-	arm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	arm.pressed.connect(func(): _toggle_panel(armory_panel))
-	hbx.add_child(arm)
-	var mp := Button.new()
-	mp.text = "MULTIPLAYER"
-	mp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mp.pressed.connect(func(): _toggle_panel(online_panel))
-	hbx.add_child(mp)
-	v.add_child(hbx)
-	var hs := HBoxContainer.new()
-	hs.add_child(_label("BOMB MODE:  "))
-	side_btn = Button.new()
-	side_btn.pressed.connect(func():
-		SessionState.player_side = "DEFEND" if SessionState.player_side == "ATTACK" else "ATTACK"
-		_refresh())
-	hs.add_child(side_btn)
-	var rm := Button.new()
-	rm.text = "-"
-	rm.pressed.connect(func(): SessionState.rounds_to_win = maxi(1, SessionState.rounds_to_win - 1); _refresh())
-	var rp := Button.new()
-	rp.text = "+"
-	rp.pressed.connect(func(): SessionState.rounds_to_win = mini(10, SessionState.rounds_to_win + 1); _refresh())
-	rounds_label = Label.new()
-	hs.add_child(rm)
-	hs.add_child(rounds_label)
-	hs.add_child(rp)
-	v.add_child(hs)
-	mode_desc = Label.new()
-	mode_desc.text = MODE_INFO[SessionState.selected_mode]
-	mode_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mode_desc.custom_minimum_size = Vector2(350, 0)
-	mode_desc.modulate = Color(1, 1, 1, 0.65)
-	v.add_child(mode_desc)
-	v.add_child(HSeparator.new())
-	v.add_child(_label("BOTS PER TEAM"))
-	var hb := HBoxContainer.new()
-	var minus := Button.new()
-	minus.text = "-"
-	var plus := Button.new()
-	plus.text = "+"
-	bots_label = Label.new()
-	bots_label.custom_minimum_size = Vector2(60, 0)
-	bots_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	minus.pressed.connect(func(): SessionState.bots_per_team = maxi(1, SessionState.bots_per_team - 1); _refresh())
-	plus.pressed.connect(func(): SessionState.bots_per_team = mini(8, SessionState.bots_per_team + 1); _refresh())
-	hb.add_child(minus)
-	hb.add_child(bots_label)
-	hb.add_child(plus)
-	v.add_child(hb)
-	v.add_child(_label("DIFFICULTY"))
-	var hd := HBoxContainer.new()
-	var dm := Button.new()
-	dm.text = "<"
-	var dp := Button.new()
-	dp.text = ">"
-	diff_label = Label.new()
-	diff_label.custom_minimum_size = Vector2(150, 0)
-	diff_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dm.pressed.connect(func(): SessionState.difficulty = (SessionState.difficulty + 3) % 4; _refresh())
-	dp.pressed.connect(func(): SessionState.difficulty = (SessionState.difficulty + 1) % 4; _refresh())
-	hd.add_child(dm)
-	hd.add_child(diff_label)
-	hd.add_child(dp)
-	v.add_child(hd)
-	v.add_child(HSeparator.new())
-	v.add_child(_slider("MOUSE SENSITIVITY", 0.0006, 0.006, SessionState.mouse_sensitivity, func(x): SessionState.mouse_sensitivity = x))
-	v.add_child(_slider("FIELD OF VIEW", 70.0, 110.0, SessionState.fov, func(x): SessionState.fov = x))
-	v.add_child(_slider("VOLUME", 0.0, 1.0, SessionState.master_volume, func(x): SessionState.master_volume = x))
-	var ts := CheckBox.new()
-	ts.text = "SHOW DATE / TIMESTAMP"
-	ts.button_pressed = SessionState.show_timestamp
-	ts.toggled.connect(func(on): SessionState.show_timestamp = on)
-	v.add_child(ts)
-	# bottom map row
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	ui.add_child(row)
-	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	row.anchor_left = 0.0
-	row.anchor_right = 1.0
-	row.offset_left = 480.0
-	row.offset_right = -40.0
-	row.offset_top = -230.0
-	row.offset_bottom = -40.0
+	# navigation (left column)
+	var nav := VBoxContainer.new()
+	nav.position = Vector2(48, 48)
+	nav.custom_minimum_size = Vector2(210, 0)
+	nav.add_theme_constant_override("separation", 4)
+	ui.add_child(nav)
+	var title := UIKit.label("Arviner", 40)
+	nav.add_child(title)
+	nav.add_child(UIKit.caption("Шутер от первого лица с нагрудной камерой"))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 24)
+	nav.add_child(gap)
+	for s in SECTIONS:
+		var key: String = s[0]
+		var b := UIKit.button(s[1], func(): _show_section(key))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nav.add_child(b)
+		nav_buttons[key] = b
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(0, 8)
+	nav.add_child(gap2)
+	nav.add_child(UIKit.button("Выход", func(): get_tree().quit()))
+	credits_label = UIKit.label("", UIKit.S_BODY, UIKit.ACCENT)
+	var cm := MarginContainer.new()
+	cm.add_theme_constant_override("margin_top", 16)
+	cm.add_child(credits_label)
+	nav.add_child(cm)
+	# content panel
+	var pnl := UIKit.panel()
+	pnl.anchor_left = 0.0
+	pnl.anchor_right = 0.0
+	pnl.anchor_top = 0.0
+	pnl.anchor_bottom = 1.0
+	pnl.offset_left = 288.0
+	pnl.offset_right = 1008.0
+	pnl.offset_top = 48.0
+	pnl.offset_bottom = -48.0
+	ui.add_child(pnl)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 16)
+	pnl.add_child(col)
+	head_label = UIKit.label("", UIKit.S_TITLE)
+	col.add_child(head_label)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(sc)
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 16)
+	sc.add_child(body)
+	footer = HBoxContainer.new()
+	col.add_child(footer)
+	var hint := UIKit.caption("Потяните мышью, чтобы повернуть оператора")
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint.offset_left = -420.0
+	hint.offset_top = -48.0
+	hint.offset_right = -48.0
+	hint.offset_bottom = -24.0
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ui.add_child(hint)
+	_equip_preview_from_loadout()
+	_show_section("play")
+
+
+func _show_section(key: String) -> void:
+	section = key
+	for k in nav_buttons:
+		var b: Button = nav_buttons[k]
+		var sel: bool = k == key
+		var n := UIKit.box(UIKit.SURFACE_HI if sel else Color(0, 0, 0, 0), UIKit.ACCENT, 0, 16, 10)
+		n.border_width_left = 3 if sel else 0
+		b.add_theme_stylebox_override("normal", n)
+		b.add_theme_stylebox_override("focus", n)
+		b.add_theme_stylebox_override("hover", UIKit.box(UIKit.SURFACE_HI, UIKit.ACCENT, 0, 16, 10))
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+	for c in footer.get_children():
+		footer.remove_child(c)
+		c.queue_free()
+	_start_btn = null
+	credits_label.text = "Кредиты: %d" % SessionState.credits
+	match key:
+		"play": _section_play()
+		"servers": _section_servers()
+		"armory": _section_armory()
+		"settings": _section_settings()
+
+
+func _equip_preview_from_loadout() -> void:
+	var it := Shop.item(SessionState.loadout.get("PRIMARY", "carbine"))
+	human.equip(it.get("base", "carbine"), it.get("variant", ""))
+
+
+# ------------------------------------------------------------------ play
+func _section_play() -> void:
+	head_label.text = "Играть"
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 24)
+	body.add_child(cols)
+	var maps := VBoxContainer.new()
+	maps.custom_minimum_size = Vector2(250, 0)
+	maps.add_theme_constant_override("separation", 2)
+	maps.add_child(UIKit.caption("Карта"))
 	for m in SessionState.MAPS:
-		var card := MapCard.new(m, MAP_INFO[m], _select_map)
-		card.selected = (m == SessionState.selected_map)
-		row.add_child(card)
-		map_cards.append(card)
-	map_desc = Label.new()
-	map_desc.position = Vector2(480, 0)
-	map_desc.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	map_desc.offset_left = 480.0
-	map_desc.offset_top = -270.0
-	map_desc.offset_bottom = -235.0
-	map_desc.text = MAP_INFO[SessionState.selected_map].desc
-	map_desc.modulate = Color(1, 1, 1, 0.8)
-	ui.add_child(map_desc)
-	# weapon picker (right-center)
-	var wp := VBoxContainer.new()
-	wp.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	wp.offset_left = -330.0
-	wp.offset_right = -40.0
-	wp.offset_top = -120.0
-	ui.add_child(wp)
-	wp.add_child(_label("LOADOUT PREVIEW"))
-	var wh := HBoxContainer.new()
-	var wl := Button.new()
-	wl.text = "<"
-	var wr := Button.new()
-	wr.text = ">"
-	wpn_label = Label.new()
-	wpn_label.custom_minimum_size = Vector2(190, 0)
-	wpn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wpn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	wl.pressed.connect(func(): _cycle_weapon(-1))
-	wr.pressed.connect(func(): _cycle_weapon(1))
-	wh.add_child(wl)
-	wh.add_child(wpn_label)
-	wh.add_child(wr)
-	wp.add_child(wh)
-	var hint := Label.new()
-	hint.text = "Drag to rotate the operator"
-	hint.modulate = Color(1, 1, 1, 0.45)
-	wp.add_child(hint)
-	# start
-	var start := Button.new()
-	start.text = "DEPLOY"
-	start.add_theme_font_size_override("font_size", 28)
-	start.custom_minimum_size = Vector2(300, 66)
-	start.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	start.offset_left = -340.0
-	start.offset_right = -40.0
-	start.offset_top = 40.0
-	start.offset_bottom = 106.0
-	start.pressed.connect(_start)
-	start.mouse_entered.connect(func(): Sfx.play_ui("ui_hover", -10.0))
-	ui.add_child(start)
-	var quit := Button.new()
-	quit.text = "QUIT"
-	quit.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	quit.offset_left = -340.0
-	quit.offset_right = -40.0
-	quit.offset_top = 116.0
-	quit.offset_bottom = 156.0
-	quit.pressed.connect(func(): get_tree().quit())
-	ui.add_child(quit)
-	credits_label = Label.new()
-	credits_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	credits_label.offset_left = -340.0
-	credits_label.offset_top = 166.0
-	credits_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
-	ui.add_child(credits_label)
-	_build_armory()
-	_build_online()
-	_refresh()
+		var mm: String = m
+		maps.add_child(UIKit.choice(UIKit.MAP_RU[mm], mm == SessionState.selected_map, func(): SessionState.selected_map = mm; _show_section("play")))
+	cols.add_child(maps)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mi: Dictionary = MAP_INFO[SessionState.selected_map]
+	info.add_child(MapPreview.new(mi))
+	info.add_child(UIKit.label(mi.tag, UIKit.S_BODY, UIKit.MUTED))
+	var d := UIKit.label(mi.desc)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(340, 0)
+	info.add_child(d)
+	cols.add_child(info)
+	body.add_child(UIKit.rule())
+	var modes := VBoxContainer.new()
+	modes.add_theme_constant_override("separation", 2)
+	modes.add_child(UIKit.caption("Режим"))
+	for m in SessionState.MODES:
+		var mm: String = m
+		modes.add_child(UIKit.choice(UIKit.MODE_RU[mm], mm == SessionState.selected_mode, func(): SessionState.selected_mode = mm; _show_section("play")))
+	body.add_child(modes)
+	var md := UIKit.caption(MODE_INFO[SessionState.selected_mode])
+	md.add_theme_font_size_override("font_size", UIKit.S_BODY)
+	body.add_child(md)
+	body.add_child(UIKit.rule())
+	if SessionState.selected_mode != "TRAINING RIG":
+		body.add_child(_row("Боты в команде", UIKit.stepper(
+			func(): return str(SessionState.bots_per_team),
+			func(): SessionState.bots_per_team = maxi(1, SessionState.bots_per_team - 1),
+			func(): SessionState.bots_per_team = mini(8, SessionState.bots_per_team + 1))))
+		body.add_child(_row("Сложность ботов", UIKit.stepper(
+			func(): return SessionState.DIFFICULTIES[SessionState.difficulty],
+			func(): SessionState.difficulty = (SessionState.difficulty + 3) % 4,
+			func(): SessionState.difficulty = (SessionState.difficulty + 1) % 4)))
+	if SessionState.selected_mode == "BOMB DEFUSAL":
+		body.add_child(_row("Ваша сторона", UIKit.stepper(
+			func(): return "Нападение" if SessionState.player_side == "ATTACK" else "Защита",
+			func(): SessionState.player_side = "DEFEND" if SessionState.player_side == "ATTACK" else "ATTACK",
+			func(): SessionState.player_side = "DEFEND" if SessionState.player_side == "ATTACK" else "ATTACK")))
+		body.add_child(_row("Раундов до победы", UIKit.stepper(
+			func(): return str(SessionState.rounds_to_win),
+			func(): SessionState.rounds_to_win = maxi(1, SessionState.rounds_to_win - 1),
+			func(): SessionState.rounds_to_win = mini(10, SessionState.rounds_to_win + 1))))
+	if SessionState.selected_mode == "TRAINING RIG":
+		body.add_child(UIKit.caption("На полигоне Esc открывает меню с админ-панелью и кнопкой «Открыть для сети»."))
+	_start_btn = UIKit.button("Играть", _start, true)
+	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(_start_btn)
 
 
-func _label(t: String) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
-	return l
-
-
-func _slider(text: String, mn: float, mx: float, val: float, cb: Callable) -> Control:
+func _row(text: String, ctl: Control) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	var l := Label.new()
-	l.text = text
-	l.custom_minimum_size = Vector2(180, 0)
-	l.add_theme_font_size_override("font_size", 13)
+	var l := UIKit.label(text)
+	l.custom_minimum_size = Vector2(250, 0)
 	h.add_child(l)
-	var s := HSlider.new()
-	s.min_value = mn
-	s.max_value = mx
-	s.step = (mx - mn) / 200.0
-	s.value = val
-	s.custom_minimum_size = Vector2(170, 20)
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.value_changed.connect(cb)
-	h.add_child(s)
+	h.add_child(ctl)
 	return h
-
-
-func _refresh() -> void:
-	bots_label.text = str(SessionState.bots_per_team)
-	diff_label.text = SessionState.DIFFICULTIES[SessionState.difficulty]
-	wpn_label.text = WeaponDefs.DEFS[wpn_idx].name
-	side_btn.text = SessionState.player_side
-	rounds_label.text = "  ROUNDS %d  " % SessionState.rounds_to_win
-	credits_label.text = "CREDITS  %d" % SessionState.credits
-
-
-func _select_map(n: String) -> void:
-	SessionState.selected_map = n
-	for c in map_cards:
-		c.selected = (c.map_name == n)
-		c.queue_redraw()
-	map_desc.text = MAP_INFO[n].desc
-
-
-func _cycle_weapon(d: int) -> void:
-	wpn_idx = (wpn_idx + d + WeaponDefs.DEFS.size()) % WeaponDefs.DEFS.size()
-	human.equip(WeaponDefs.DEFS[wpn_idx].id)
-	Sfx.play_ui("draw", -8.0)
-	_refresh()
 
 
 func _start() -> void:
 	Sfx.play_ui("ui_click")
+	SessionState.save_profile()
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		drag = e.pressed
-	elif e is InputEventMouseMotion and drag:
-		yaw_vel += e.relative.x * 0.01
+# ------------------------------------------------------------------ servers
+func _line(text: String, placeholder: String = "", secret: bool = false) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = text
+	e.placeholder_text = placeholder
+	e.secret = secret
+	e.custom_minimum_size = Vector2(0, 40)
+	return e
 
 
-func _process(delta: float) -> void:
-	t += delta
-	yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
-	pivot.rotation.y += (yaw_vel * 2.0 + 0.12 * (0.0 if drag else 1.0)) * delta + (yaw_vel * 0.0)
-	cam.position.x = sin(t * 0.25) * 0.25
-	cam.position.y = 1.35 + sin(t * 0.18) * 0.05
-	cam.look_at(Vector3(0, 1.0, 0))
+func _section_servers() -> void:
+	head_label.text = "Сервера"
+	body.add_child(UIKit.caption("Прямое подключение по адресу. Трафик шифруется. Хосту нужно открыть UDP-порт на роутере. Хост сам является сервером и играет."))
+	f_name = _line(SessionState.player_name, "Позывной")
+	body.add_child(UIKit.field("Ваш позывной", f_name))
+	body.add_child(UIKit.rule())
+	body.add_child(UIKit.heading("Подключиться"))
+	if SessionState.servers.is_empty():
+		body.add_child(UIKit.caption("Сохранённых серверов пока нет."))
+	for i in SessionState.servers.size():
+		var sv: Dictionary = SessionState.servers[i]
+		var h := HBoxContainer.new()
+		var l := UIKit.label("%s   %s:%d" % [sv.name, sv.addr, sv.port])
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var idx := i
+		h.add_child(UIKit.button("Подключиться", func(): _join_to(SessionState.servers[idx].addr, SessionState.servers[idx].port)))
+		h.add_child(UIKit.button("Удалить", func(): SessionState.servers.remove_at(idx); SessionState.save_profile(); _show_section("servers")))
+		body.add_child(h)
+	var g := HBoxContainer.new()
+	g.add_theme_constant_override("separation", 8)
+	f_addr = _line("", "Адрес, например 192.168.0.10")
+	f_addr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f_port = _line("27015", "Порт")
+	f_port.custom_minimum_size = Vector2(110, 40)
+	g.add_child(f_addr)
+	g.add_child(f_port)
+	body.add_child(g)
+	f_pass = _line("", "Пароль комнаты (если есть)", true)
+	body.add_child(f_pass)
+	f_srv = _line("", "Название для списка (необязательно)")
+	body.add_child(f_srv)
+	var hb := HBoxContainer.new()
+	hb.add_child(UIKit.button("Подключиться", func(): _join_to(f_addr.text.strip_edges(), _port()), true))
+	hb.add_child(UIKit.button("Сохранить в список", _save_server))
+	body.add_child(hb)
+	body.add_child(UIKit.rule())
+	body.add_child(UIKit.heading("Создать комнату"))
+	body.add_child(UIKit.caption("Командный бой на карте «%s». Пароль берётся из поля выше. Карту выберите в разделе «Играть». Полигон открывается для сети из меню Esc внутри полигона." % UIKit.MAP_RU[_room_map()]))
+	body.add_child(UIKit.button("Создать комнату", _do_host))
+	net_status = UIKit.label("", UIKit.S_BODY, UIKit.ACCENT)
+	net_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(net_status)
+
+
+func _room_map() -> String:
+	return SessionState.selected_map if SessionState.selected_map != "TRAINING RIG" else "VALLEY OUTPOST"
+
+
+func _port() -> int:
+	return clampi(int(f_port.text), 1024, 65535)
+
+
+func _apply_name() -> void:
+	SessionState.player_name = Net._clean_name(f_name.text)
+	SessionState.save_profile()
+
+
+func _save_server() -> void:
+	var a := f_addr.text.strip_edges()
+	if a == "":
+		return
+	var nm := f_srv.text.strip_edges()
+	SessionState.servers.append({"name": nm if nm != "" else a, "addr": a, "port": _port()})
+	SessionState.save_profile()
+	_show_section("servers")
+
+
+func _do_host() -> void:
+	_apply_name()
+	var err := Net.host(_port(), SessionState.player_name, f_pass.text, _room_map())
+	if err != OK:
+		net_status.text = "Не удалось создать комнату (код %d). Возможно, порт занят." % err
+		return
+	SessionState.selected_map = Net.room.map
+	SessionState.selected_mode = "ONLINE TDM"
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+func _join_to(addr: String, port: int) -> void:
+	_apply_name()
+	if addr == "":
+		net_status.text = "Введите адрес сервера."
+		return
+	var err := Net.join(addr, port, SessionState.player_name, f_pass.text)
+	if err != OK:
+		net_status.text = "Не удалось начать подключение (код %d)." % err
+
+
+func _on_net_status(s: String) -> void:
+	if is_instance_valid(net_status):
+		net_status.text = {"CONNECTING...": "Подключение...", "JOINED": "Подключено", "CONNECTION FAILED": "Не удалось подключиться. Проверьте адрес, порт и сеть.",
+			"REJECTED: WRONG PASSWORD": "Неверный пароль. Подождите около 15 секунд и попробуйте снова.", "REJECTED: ROOM FULL": "Комната заполнена.",
+			"REJECTED: VERSION MISMATCH": "Версии игры не совпадают."}.get(s, s)
+
+
+func _on_net_accepted() -> void:
+	SessionState.selected_map = Net.room.map
+	SessionState.selected_mode = Net.room.mode
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
 # ------------------------------------------------------------------ armory
-func _panel(w: float, h: float) -> PanelContainer:
-	var pc := PanelContainer.new()
-	pc.set_anchors_preset(Control.PRESET_CENTER)
-	pc.custom_minimum_size = Vector2(w, h)
-	pc.offset_left = -w * 0.5 + 220.0
-	pc.offset_right = w * 0.5 + 220.0
-	pc.offset_top = -h * 0.5 - 40.0
-	pc.offset_bottom = h * 0.5 - 40.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.025, 0.03, 0.94)
-	sb.border_color = Color(1.0, 0.8, 0.25, 0.8)
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(18)
-	pc.add_theme_stylebox_override("panel", sb)
-	pc.visible = false
-	ui.add_child(pc)
-	return pc
+const CATS := [["PRIMARY", "Основное"], ["SIDEARM", "Пистолеты"], ["MELEE", "Ближний бой"], ["GEAR", "Снаряжение"]]
 
 
-func _toggle_panel(p: Control) -> void:
-	var was := p.visible
-	armory_panel.visible = false
-	online_panel.visible = false
-	p.visible = not was
-	Sfx.play_ui("ui_click")
-	if p == armory_panel and p.visible:
-		_rebuild_shop()
-
-
-func _build_armory() -> void:
-	armory_panel = _panel(640.0, 520.0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	armory_panel.add_child(v)
-	shop_title = Label.new()
-	shop_title.add_theme_font_size_override("font_size", 26)
-	v.add_child(shop_title)
+func _section_armory() -> void:
+	head_label.text = "Арсенал"
 	var tabs := HBoxContainer.new()
-	for c in ["PRIMARY", "SIDEARM", "MELEE", "GEAR"]:
-		var b := Button.new()
-		b.text = c
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func(): shop_cat = c; _rebuild_shop())
-		tabs.add_child(b)
-	v.add_child(tabs)
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(600, 380)
-	shop_list = VBoxContainer.new()
-	shop_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop_list.add_theme_constant_override("separation", 6)
-	sc.add_child(shop_list)
-	v.add_child(sc)
-
-
-func _rebuild_shop() -> void:
-	shop_title.text = "ARMORY   //   CREDITS %d" % SessionState.credits
-	for c in shop_list.get_children():
-		c.queue_free()
+	for c in CATS:
+		var key: String = c[0]
+		tabs.add_child(UIKit.choice(c[1], key == shop_cat, func(): shop_cat = key; _show_section("armory")))
+	body.add_child(tabs)
 	for it in Shop.in_category(shop_cat):
-		var row := PanelContainer.new()
-		var rsb := StyleBoxFlat.new()
-		rsb.bg_color = Color(0.07, 0.08, 0.09, 0.9)
-		rsb.border_color = Color(1, 1, 1, 0.12)
-		rsb.set_border_width_all(1)
-		rsb.set_content_margin_all(10)
-		row.add_theme_stylebox_override("panel", rsb)
-		var h := HBoxContainer.new()
-		row.add_child(h)
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var nm := Label.new()
-		nm.text = it.name
-		nm.add_theme_font_size_override("font_size", 18)
-		info.add_child(nm)
-		var ds := Label.new()
-		ds.text = it.desc + _stat_line(it)
-		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ds.custom_minimum_size = Vector2(400, 0)
-		ds.modulate = Color(1, 1, 1, 0.65)
-		info.add_child(ds)
-		h.add_child(info)
-		var owned: bool = SessionState.owned.has(it.id) or it.price == 0
-		var is_gear: bool = it.cat == "GEAR"
-		var equipped: bool = SessionState.gear.has(it.id) if is_gear else SessionState.loadout.get(it.cat, "") == it.id
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(140, 44)
-		if not owned:
-			b.text = "BUY  %d" % it.price
-			b.disabled = SessionState.credits < it.price
-			b.pressed.connect(func(): _buy(it))
-		elif is_gear:
-			b.text = "REMOVE" if equipped else "EQUIP"
-			b.pressed.connect(func(): _equip(it))
-		else:
-			b.text = "EQUIPPED" if equipped else "EQUIP"
-			b.disabled = equipped
-			b.pressed.connect(func(): _equip(it))
-		h.add_child(b)
-		var pv := Button.new()
-		pv.text = "VIEW"
-		pv.disabled = is_gear
-		pv.pressed.connect(func(): _preview(it))
-		h.add_child(pv)
-		shop_list.add_child(row)
+		body.add_child(_shop_row(it))
+		body.add_child(UIKit.rule())
+
+
+func _shop_row(it: Dictionary) -> Control:
+	var owned: bool = SessionState.owned.has(it.id) or it.price == 0
+	var is_gear: bool = it.cat == "GEAR"
+	var equipped: bool = SessionState.gear.has(it.id) if is_gear else SessionState.loadout.get(it.cat, "") == it.id
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 4)
+	info.add_child(UIKit.label(it.name, UIKit.S_BODY, UIKit.ACCENT if equipped else UIKit.TEXT))
+	var ds := UIKit.caption(it.desc)
+	info.add_child(ds)
+	var st := _stat_line(it)
+	if st != "":
+		info.add_child(UIKit.label(st, UIKit.S_SMALL, UIKit.TEXT))
+	h.add_child(info)
+	var acts := VBoxContainer.new()
+	acts.custom_minimum_size = Vector2(150, 0)
+	if not owned:
+		var b := UIKit.button("Купить за %d" % it.price, func(): _buy(it))
+		b.disabled = SessionState.credits < it.price
+		acts.add_child(b)
+	elif is_gear:
+		acts.add_child(UIKit.button("Снять" if equipped else "Взять", func(): _equip(it)))
+	else:
+		var b := UIKit.button("Выбрано" if equipped else "Выбрать", func(): _equip(it))
+		b.disabled = equipped
+		acts.add_child(b)
+	if not is_gear:
+		acts.add_child(UIKit.button("Посмотреть", func(): _preview(it)))
+	h.add_child(acts)
+	return h
 
 
 func _stat_line(it: Dictionary) -> String:
@@ -656,11 +569,10 @@ func _stat_line(it: Dictionary) -> String:
 		return ""
 	var st: Dictionary = it.get("stats", {})
 	var dmg: float = st.get("damage", base.get("damage", 0))
-	var rng: float = st.get("range", base.get("range", 0))
 	var iv: float = st.get("interval", base.get("interval", 0.1))
 	if base.get("type", "gun") == "melee":
-		return "\nDAMAGE %d   BACKSTAB %d   RATE %.1f/s" % [dmg, st.get("back_damage", base.get("back_damage", 0)), 1.0 / iv]
-	return "\nDAMAGE %d   MAG %d   RATE %d RPM   RANGE %dm" % [dmg, st.get("mag", base.mag), int(60.0 / iv), rng]
+		return "Урон %d   В спину %d   %.1f уд/с" % [dmg, st.get("back_damage", base.get("back_damage", 0)), 1.0 / iv]
+	return "Урон %d   Магазин %d   %d выстр/мин   Дальность %d м" % [dmg, st.get("mag", base.mag), int(60.0 / iv), st.get("range", base.get("range", 0))]
 
 
 func _buy(it: Dictionary) -> void:
@@ -684,8 +596,7 @@ func _equip(it: Dictionary) -> void:
 		_preview(it)
 	SessionState.save_profile()
 	Sfx.play_ui("ui_click")
-	_rebuild_shop()
-	_refresh()
+	_show_section("armory")
 
 
 func _preview(it: Dictionary) -> void:
@@ -694,84 +605,26 @@ func _preview(it: Dictionary) -> void:
 		Sfx.play_ui("draw", -8.0)
 
 
-# ------------------------------------------------------------------ multiplayer room
-func _build_online() -> void:
-	online_panel = _panel(520.0, 470.0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	online_panel.add_child(v)
-	var t := Label.new()
-	t.text = "MULTIPLAYER  //  ONLINE TEAM DEATHMATCH"
-	t.add_theme_font_size_override("font_size", 22)
-	v.add_child(t)
-	var note := Label.new()
-	note.text = "Encrypted, server-authoritative. The host also plays. Standard-issue weapons online. Friends join by the host IP address and port."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.modulate = Color(1, 1, 1, 0.6)
-	v.add_child(note)
-	v.add_child(_label("CALLSIGN"))
-	f_name = LineEdit.new()
-	f_name.text = SessionState.player_name
-	v.add_child(f_name)
-	v.add_child(_label("ROOM PASSWORD (OPTIONAL)"))
-	f_pass = LineEdit.new()
-	f_pass.secret = true
-	v.add_child(f_pass)
-	v.add_child(_label("PORT"))
-	f_port = LineEdit.new()
-	f_port.text = "27015"
-	v.add_child(f_port)
-	var hb := Button.new()
-	hb.text = "CREATE ROOM  (HOST ON SELECTED MAP)"
-	hb.pressed.connect(_do_host)
-	v.add_child(hb)
-	v.add_child(HSeparator.new())
-	v.add_child(_label("HOST ADDRESS"))
-	f_addr = LineEdit.new()
-	f_addr.placeholder_text = "192.168.0.10  or  host.example.com"
-	v.add_child(f_addr)
-	var jb := Button.new()
-	jb.text = "JOIN ROOM"
-	jb.pressed.connect(_do_join)
-	v.add_child(jb)
-	net_status = Label.new()
-	net_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
-	v.add_child(net_status)
-	Net.status.connect(func(s): net_status.text = s)
-	Net.accepted.connect(_on_net_accepted)
+# ------------------------------------------------------------------ settings
+func _section_settings() -> void:
+	head_label.text = "Настройки"
+	body.add_child(SettingsPanel.new())
 
 
-func _port() -> int:
-	return clampi(int(f_port.text), 1024, 65535)
+# ------------------------------------------------------------------ stage input
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		drag = e.pressed
+	elif e is InputEventMouseMotion and drag:
+		yaw_vel += e.relative.x * 0.01
+	elif e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER) and section == "play" and is_instance_valid(_start_btn):
+		_start()
 
 
-func _apply_name() -> void:
-	SessionState.player_name = Net._clean_name(f_name.text)
-	SessionState.save_profile()
-
-
-func _do_host() -> void:
-	_apply_name()
-	var err := Net.host(_port(), SessionState.player_name, f_pass.text, SessionState.selected_map if SessionState.selected_map != "TRAINING RIG" else "VALLEY OUTPOST")
-	if err != OK:
-		net_status.text = "CANNOT HOST (error %d). Port in use?" % err
-		return
-	SessionState.selected_map = Net.room.map
-	SessionState.selected_mode = "ONLINE TDM"
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
-
-
-func _do_join() -> void:
-	_apply_name()
-	if f_addr.text.strip_edges() == "":
-		net_status.text = "ENTER THE HOST ADDRESS"
-		return
-	var err := Net.join(f_addr.text.strip_edges(), _port(), SessionState.player_name, f_pass.text)
-	if err != OK:
-		net_status.text = "CANNOT CONNECT (error %d)" % err
-
-
-func _on_net_accepted() -> void:
-	SessionState.selected_map = Net.room.map
-	SessionState.selected_mode = "ONLINE TDM"
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
+func _process(delta: float) -> void:
+	t += delta
+	yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
+	pivot.rotation.y += (yaw_vel * 2.0 + 0.12 * (0.0 if drag else 1.0)) * delta
+	cam.position.x = sin(t * 0.25) * 0.25
+	cam.position.y = 1.35 + sin(t * 0.18) * 0.05
+	cam.look_at(Vector3(0, 1.0, 0))
