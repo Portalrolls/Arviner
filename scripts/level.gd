@@ -11,6 +11,10 @@ func _ready() -> void:
 		var target := preload("res://scripts/target.gd").new()
 		target.position = Vector3(-10 + i * 5, 0, -13)
 		add_child(target)
+	for position in [Vector3(-15, 0, -9), Vector3(15, 0, -9), Vector3(0, 0, -16)]:
+		var enemy = preload("res://scripts/enemy.gd").new()
+		enemy.position = position
+		add_child(enemy)
 	_add_light(Vector3(0, 7, -4), Color(0.78, 0.86, 1.0), 2.2)
 	_add_light(Vector3(-14, 5, 9), Color(1.0, 0.58, 0.31), 1.3)
 
