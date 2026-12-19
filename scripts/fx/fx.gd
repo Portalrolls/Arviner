@@ -250,6 +250,10 @@ static func impact(pos: Vector3, normal: Vector3, collider: Object, sound: bool 
 		"glass":
 			dust_col = Color(0.8, 0.9, 0.95, 0.2)
 			debris_col = Color(0.8, 0.9, 0.95)
+		"plastic":
+			dust_col = Color(0.65, 0.8, 0.86, 0.24)
+			debris_col = Color(0.2, 0.34, 0.4)
+			snd = "impact_wood"
 	var ramp := _ramp(dust_col, Color(dust_col.r, dust_col.g, dust_col.b, 0.0))
 	_cpu(sc, pos + normal * 0.02, 6, 0.8, "smoke", 0.16, Color.WHITE, 0.3, 1.2, normal, 35.0, Vector3(0, 0.1, 0), 0.8, 2.2, ramp, 2.0)
 	_cpu(sc, pos + normal * 0.02, 8, 0.6, "debris", 0.025, debris_col, 1.5, 5.0, normal, 45.0, Vector3(0, -9.8, 0), 0.5, 1.4)
@@ -260,6 +264,72 @@ static func impact(pos: Vector3, normal: Vector3, collider: Object, sound: bool 
 		_decal(pos, normal, "bullet_hole", Vector3(0.09, 0.2, 0.09), Color.WHITE, collider)
 	if sound:
 		Sfx.play_at(snd, pos, -4.0, 0.12, 50.0, 5.0)
+
+
+static func shatter_glass(panel_transform: Transform3D, hit_pos: Vector3, normal: Vector3, direction: Vector3, panel_size: Vector2) -> void:
+	var sc := _scene()
+	if sc == null:
+		return
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(0.68, 0.84, 0.92, 0.46)
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.roughness = 0.055
+	glass_mat.metallic = 0.04
+	glass_mat.metallic_specular = 0.95
+	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALPHA_PREPASS
+	var tangent := panel_transform.basis.x.normalized()
+	var bitangent := panel_transform.basis.y.normalized()
+	var outward := normal.normalized()
+	for i in 28:
+		var w := randf_range(0.07, 0.2)
+		var h := randf_range(0.07, 0.19)
+		var tip := Vector3(randf_range(-w * 0.32, w * 0.32), h * 0.5, 0.0)
+		var a := Vector3(-w * 0.5, -h * 0.5, 0.0)
+		var b := Vector3(w * 0.5, -h * 0.5, 0.0)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.add_vertex(a)
+		st.add_vertex(b)
+		st.add_vertex(tip)
+		st.add_vertex(tip)
+		st.add_vertex(b)
+		st.add_vertex(a)
+		st.generate_normals()
+		var shard_mesh := st.commit()
+		var shard := RigidBody3D.new()
+		shard.mass = 0.018
+		shard.collision_layer = 0
+		shard.collision_mask = 1
+		shard.gravity_scale = 1.0
+		shard.linear_damp = 0.18
+		shard.angular_damp = 0.3
+		var visual := MeshInstance3D.new()
+		visual.mesh = shard_mesh
+		visual.material_override = glass_mat
+		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shard.add_child(visual)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(w, h, 0.012)
+		collision.shape = shape
+		shard.add_child(collision)
+		sc.add_child(shard)
+		var offset_x := randf_range(-panel_size.x * 0.5, panel_size.x * 0.5)
+		var offset_y := randf_range(-panel_size.y * 0.5, panel_size.y * 0.5)
+		var spawn_pos := hit_pos + tangent * offset_x * 0.16 + bitangent * offset_y * 0.16 + outward * randf_range(0.0, 0.025)
+		shard.global_transform = Transform3D(panel_transform.basis, spawn_pos)
+		shard.linear_velocity = direction.normalized() * 2.0 + outward * randf_range(1.0, 4.0) + tangent * randf_range(-2.2, 2.2) + bitangent * randf_range(-2.0, 2.0)
+		shard.angular_velocity = Vector3(randf_range(-12.0, 12.0), randf_range(-12.0, 12.0), randf_range(-12.0, 12.0))
+		var cleanup_piece := shard
+		var timer := sc.get_tree().create_timer(randf_range(5.0, 7.0))
+		timer.timeout.connect(func():
+			if is_instance_valid(cleanup_piece):
+				cleanup_piece.queue_free()
+		)
+	var glint := _ramp(Color(0.8, 0.95, 1.0, 0.9), Color(0.8, 0.95, 1.0, 0.0))
+	_cpu(sc, hit_pos, 12, 0.35, "spark", 0.018, Color.WHITE, 1.5, 4.0, outward, 80.0, Vector3(0, -9.8, 0), 0.7, 1.3, glint, 0.6)
+	Sfx.play_at("impact_metal", hit_pos, -3.0, 0.08, 45.0, 4.0)
 
 
 static func _decal(pos: Vector3, normal: Vector3, tex_name: String, size: Vector3, tint: Color, collider: Object = null, life: float = 0.0) -> void:
