@@ -257,12 +257,13 @@ func barrel(pos: Vector3, color: Color = Color(0.2, 0.35, 0.55)) -> void:
 			model_body.collision_layer = 1
 			model_body.collision_mask = 0
 			model_body.set_meta("surface", "plastic")
-			model_body.position = pos + Vector3(0, 0.45, 0)
+			model_body.position = pos
 			var collision := CollisionShape3D.new()
 			var shape := CylinderShape3D.new()
 			shape.radius = 0.3
 			shape.height = 0.9
 			collision.shape = shape
+			collision.position.y = 0.45
 			model_body.add_child(collision)
 			var model := packed.instantiate() as Node3D
 			if model:
