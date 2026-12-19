@@ -163,8 +163,8 @@ func fire() -> void:
 	var zone_hit := ""
 	for i in def.pellets:
 		var dir := Combat.spread_dir(cam.global_transform.basis, spread)
-		var res := Combat.ray(world, origin, origin + dir * def.range, ex)
-		var endp: Vector3 = res.position if res.get("hit", false) else origin + dir * def.range
+		var res := Combat.ballistic_ray(world, origin, dir, float(def.get("bullet_speed", 760.0)), def.range, ex)
+		var endp: Vector3 = res.position if res.has("position") else origin + dir * def.range
 		if res.get("hit", false):
 			var actor = res.get("actor")
 			var alive_before: bool = actor != null and is_instance_valid(actor) and actor.get("alive") == true
@@ -172,7 +172,8 @@ func fire() -> void:
 			# damage falls off with distance: full up to 35 percent of range, down to 55 percent at max range
 			var fall := clampf((origin.distance_to(endp) - def.range * 0.35) / (def.range * 0.65), 0.0, 1.0)
 			dmg *= lerpf(1.0, 0.55, fall)
-			if Combat.apply(res, dmg, dir, player, def.id):
+			var impact_dir: Vector3 = res.get("direction", dir)
+			if Combat.apply(res, dmg, impact_dir, player, def.id):
 				any = true
 				zone_hit = res.zone
 				if alive_before and actor.get("alive") == false:

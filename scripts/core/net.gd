@@ -549,8 +549,18 @@ func _server_hit(shooter: int, target: int, zone: String, wid: String, origin: V
 	if flat > 1.1 or hit_pos.y < tp.y - 0.3 or hit_pos.y > tp.y + 2.3:
 		return
 	if game and game.map:
-		var r := Combat.ray(game.get_world_3d(), origin, hit_pos, [], 1)
-		if r.get("hit", false) and (r.position as Vector3).distance_to(hit_pos) > 0.6:
+		var check: Dictionary
+		if def.has("bullet_speed"):
+			var distance := origin.distance_to(hit_pos)
+			var bullet_speed := maxf(float(def.get("bullet_speed", 760.0)), 1.0)
+			var flight_time := distance / bullet_speed
+			var compensated_target := hit_pos + Vector3.UP * (0.5 * 9.81 * flight_time * flight_time)
+			var launch_direction := (compensated_target - origin).normalized()
+			var max_range := minf(float(def.get("range", distance + 2.0)) + 2.0, distance + 2.0)
+			check = Combat.ballistic_ray(game.get_world_3d(), origin, launch_direction, bullet_speed, max_range, [], 1)
+		else:
+			check = Combat.ray(game.get_world_3d(), origin, hit_pos, [], 1)
+		if check.get("hit", false) and (check.position as Vector3).distance_to(hit_pos) > 0.6:
 			return
 	var dmg: float = def.damage * Combat.ZONE_MULT[zone]
 	if wid == "knife":

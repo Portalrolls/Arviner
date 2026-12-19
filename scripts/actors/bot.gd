@@ -379,10 +379,10 @@ func _fire(dist: float) -> void:
 	var any_hit := false
 	for i in pellets:
 		var dir := Combat.spread_dir(b, err if pellets == 1 else err + 2.2)
-		var res := Combat.ray(get_world_3d(), from, from + dir * wdef.range, ex)
-		var endp: Vector3 = res.position if res.get("hit", false) else from + dir * wdef.range
+		var res := Combat.ballistic_ray(get_world_3d(), from, dir, float(wdef.get("bullet_speed", 760.0)), wdef.range, ex)
+		var endp: Vector3 = res.position if res.has("position") else from + dir * wdef.range
 		if res.get("hit", false):
-			Combat.apply(res, wdef.damage * params.dmg * 0.8, dir, self, weapon_id)
+			Combat.apply(res, wdef.damage * params.dmg * 0.8, res.get("direction", dir), self, weapon_id)
 		if i < 2:
 			FX.tracer(from, endp, 0.012)
 	FX.fire_flash(hum.muzzle_flash)

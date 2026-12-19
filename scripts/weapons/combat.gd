@@ -47,6 +47,27 @@ static func ray(world: World3D, from: Vector3, to: Vector3, exclude: Array = [],
 	return res
 
 
+static func ballistic_ray(world: World3D, origin: Vector3, direction: Vector3, speed: float, max_range: float, exclude: Array = [], mask: int = MASK, gravity: float = 9.81) -> Dictionary:
+	var velocity := direction.normalized() * maxf(speed, 1.0)
+	var position := origin
+	var travelled := 0.0
+	var steps := 0
+	while travelled < max_range and steps < 256:
+		var segment := minf(6.0, max_range - travelled)
+		var dt := segment / maxf(velocity.length(), 1.0)
+		var next_position := position + velocity * dt + Vector3.DOWN * (0.5 * gravity * dt * dt)
+		var hit := ray(world, position, next_position, exclude, mask)
+		if hit.get("hit", false):
+			hit["direction"] = (velocity + Vector3.DOWN * gravity * dt).normalized()
+			hit["travel"] = travelled + position.distance_to(hit.position)
+			return hit
+		travelled += position.distance_to(next_position)
+		position = next_position
+		velocity.y -= gravity * dt
+		steps += 1
+	return {"hit": false, "position": position, "normal": Vector3.ZERO, "direction": velocity.normalized(), "travel": travelled}
+
+
 static func exclusions(actor: Node) -> Array:
 	var out: Array = []
 	if actor is CollisionObject3D:
@@ -73,7 +94,11 @@ static func apply(res: Dictionary, base_damage: float, dir: Vector3, attacker: N
 		var dmg: float = base_damage * ZONE_MULT.get(zone, 1.0)
 		actor.apply_hit(zone, dmg, res.position, dir, attacker, weapon_id)
 		return true
-	FX.impact(res.position, res.normal, res.collider)
+	var collider = res.get("collider")
+	if is_instance_valid(collider) and collider.has_method("break_glass"):
+		collider.break_glass(res.position, res.normal, dir)
+	else:
+		FX.impact(res.position, res.normal, collider)
 	return false
 
 

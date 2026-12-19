@@ -1,5 +1,7 @@
 class_name MapBase
 extends Node3D
+
+const BREAKABLE_GLASS = preload("res://scripts/world/breakable_glass.gd")
 ## Base for procedural maps: geometry helpers, props, lighting, environment, navigation.
 
 var geo: NavigationRegion3D
@@ -224,18 +226,33 @@ func sway(node: Node3D, speed: float = 1.0, amp: float = 1.0) -> void:
 
 # ------------------------------------------------------------------ props
 func crate(pos: Vector3, size: float = 1.0, rot_y: float = 0.0, kind: int = 0) -> void:
+	if kind == 0 and ResourceLoader.exists("res://assets/models/polyhaven/old_military_crate/model.gltf"):
+		var scale_factor := size / 0.8
+		var real_crate := imported_prop(
+			"old_military_crate",
+			pos,
+			Vector3(size, size * 0.4, size * 0.56),
+			"wood",
+			rot_y,
+			Vector3.ONE * scale_factor,
+			Vector3(0.5 * scale_factor, 0, 0),
+			true
+		)
+		if real_crate:
+			return
 	var mat: Material = Gfx.pbr("wood", 0.9, Color(1, 0.95, 0.9)) if kind == 0 else Gfx.pbr("metal_plate", 1.0, Color(0.55, 0.62, 0.5), 0.5, 0.9)
 	var sb := solid(pos + Vector3(0, size * 0.5, 0), Vector3(size, size, size), mat, "wood" if kind == 0 else "metal", Vector3(0, rot_y, 0))
-	# frame battens
+	# frame battens on the procedural fallback only
 	var bat := Gfx.pbr("wood", 0.5, Color(0.7, 0.6, 0.5))
-	for s in [-1, 1]:
-		for ax in [0, 1]:
-			var sz := Vector3(size * 1.02, 0.08, 0.08) if ax == 0 else Vector3(0.08, size * 1.02, 0.08)
+	for side in [-1, 1]:
+		for axis in [0, 1]:
 			if kind == 0:
-				var mi := deco(sb, _bm(sz), bat, Vector3(0, s * size * 0.46 if ax == 0 else 0, size * 0.5 + 0.0))
-				if ax == 1:
-					mi.position = Vector3(s * size * 0.46, 0, size * 0.5)
-				var mi2 := deco(sb, _bm(sz), bat, mi.position * Vector3(1, 1, -1))
+				var beam_size := Vector3(size * 1.02, 0.08, 0.08) if axis == 0 else Vector3(0.08, size * 1.02, 0.08)
+				var beam_pos := Vector3(0, side * size * 0.46 if axis == 0 else 0, size * 0.5)
+				if axis == 1:
+					beam_pos = Vector3(side * size * 0.46, 0, size * 0.5)
+				deco(sb, _bm(beam_size), bat, beam_pos)
+				deco(sb, _bm(beam_size), bat, beam_pos * Vector3(1, 1, -1))
 
 
 func _bm(sz: Vector3) -> BoxMesh:
@@ -245,6 +262,29 @@ func _bm(sz: Vector3) -> BoxMesh:
 
 
 func barrel(pos: Vector3, color: Color = Color(0.2, 0.35, 0.55)) -> void:
+	var model_path := "res://assets/models/polyhaven/Barrel_02/model.glb"
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/polyhaven/Barrel_02/model.gltf"
+	if ResourceLoader.exists(model_path):
+		var packed := load(model_path) as PackedScene
+		if packed:
+			var model_body := StaticBody3D.new()
+			model_body.collision_layer = 1
+			model_body.collision_mask = 0
+			model_body.set_meta("surface", "plastic")
+			model_body.position = pos
+			var collision := CollisionShape3D.new()
+			var shape := CylinderShape3D.new()
+			shape.radius = 0.3
+			shape.height = 0.9
+			collision.shape = shape
+			collision.position.y = 0.45
+			model_body.add_child(collision)
+			var model := packed.instantiate() as Node3D
+			if model:
+				model_body.add_child(model)
+				geo.add_child(model_body)
+				return
 	var body := solid_cyl(pos + Vector3(0, 0.45, 0), 0.3, 0.9, Gfx.pbr("barrel", 0.5, color, 0.7, 0.9), "metal", 20)
 	for y in [-0.28, 0.0, 0.28]:
 		var cm := CylinderMesh.new()
@@ -253,6 +293,132 @@ func barrel(pos: Vector3, color: Color = Color(0.2, 0.35, 0.55)) -> void:
 		cm.height = 0.04
 		cm.radial_segments = 20
 		deco(body, cm, Gfx.flat(color * 0.6, 0.8, 0.4), Vector3(0, y, 0))
+
+
+func imported_prop(asset_id: String, pos: Vector3, collision_size: Vector3, surface: String = "metal", rot_y: float = 0.0, model_scale: Vector3 = Vector3.ONE, visual_offset: Vector3 = Vector3.ZERO, hide_variant_b: bool = false, include_prefix: String = "") -> StaticBody3D:
+	var model_path := "res://assets/models/polyhaven/" + asset_id + "/model.gltf"
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/polyhaven/" + asset_id + "/model.glb"
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return null
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.set_meta("surface", surface)
+	body.position = pos
+	body.rotation_degrees.y = rot_y
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = collision_size
+	collision.shape = shape
+	collision.position.y = collision_size.y * 0.5
+	body.add_child(collision)
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		body.free()
+		return null
+	model.scale = model_scale
+	model.position = visual_offset
+	if hide_variant_b:
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			if node.name.to_lower().ends_with("_b"):
+				(node as MeshInstance3D).visible = false
+	if not include_prefix.is_empty():
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).visible = node.name.begins_with(include_prefix)
+	body.add_child(model)
+	geo.add_child(body)
+	return body
+
+
+func imported_visual(asset_id: String, pos: Vector3, model_scale: Vector3 = Vector3.ONE, rot_deg: Vector3 = Vector3.ZERO, visual_offset: Vector3 = Vector3.ZERO) -> Node3D:
+	var model_path := "res://assets/models/polyhaven/" + asset_id + "/model.gltf"
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/polyhaven/" + asset_id + "/model.glb"
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return null
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return null
+	model.scale = model_scale
+	model.rotation_degrees = rot_deg
+	model.position = pos + visual_offset
+	geo.add_child(model)
+	return model
+
+
+func generator_prop(pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	var body := imported_prop("portable_generator", pos, Vector3(0.84, 0.6, 0.58), "metal", rot_y)
+	if body == null:
+		return null
+	var model := body.get_child(1) as Node3D
+	var dial := model.find_child("portable_generator_dial", true, false) as Node3D
+	if dial:
+		var base_angle := dial.rotation.x
+		var dial_tween := dial.create_tween().set_loops()
+		dial_tween.tween_property(dial, "rotation:x", base_angle + 0.06, 1.3).set_trans(Tween.TRANS_SINE)
+		dial_tween.tween_property(dial, "rotation:x", base_angle - 0.06, 1.3).set_trans(Tween.TRANS_SINE)
+	var indicator := OmniLight3D.new()
+	indicator.position = Vector3(-0.260, 0.438, 0.238)
+	indicator.light_color = Color(0.9, 0.48, 0.16)
+	indicator.light_energy = 0.2
+	indicator.omni_range = 1.2
+	body.add_child(indicator)
+	var blink := body.create_tween().set_loops()
+	blink.tween_property(indicator, "light_energy", 0.8, 0.7)
+	blink.tween_property(indicator, "light_energy", 0.2, 0.7)
+	return body
+
+
+func flood_light(pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	var body := imported_prop("flood_lights", pos, Vector3(0.85, 1.9, 0.75), "metal", rot_y, Vector3.ONE, Vector3(-1.0, 0, 0), false, "flood_lights_standing_single_")
+	if body == null:
+		return null
+	var model := body.get_child(1) as Node3D
+	var spot := SpotLight3D.new()
+	spot.position = Vector3(0, 1.58, 0.05)
+	spot.rotation_degrees.x = -55
+	spot.spot_range = 12.0
+	spot.spot_angle = 42.0
+	spot.light_energy = 2.2
+	model.add_child(spot)
+	return body
+
+
+func security_camera(pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	var body := imported_prop("security_camera_01", pos, Vector3(0.18, 0.3, 0.56), "metal", rot_y)
+	if body == null:
+		return null
+	var model := body.get_child(1) as Node3D
+	var sweep := model.create_tween().set_loops()
+	sweep.tween_property(model, "rotation:y", 0.12, 2.4).set_trans(Tween.TRANS_SINE)
+	sweep.tween_property(model, "rotation:y", -0.12, 4.8).set_trans(Tween.TRANS_SINE)
+	sweep.tween_property(model, "rotation:y", 0.0, 2.4).set_trans(Tween.TRANS_SINE)
+	var led := OmniLight3D.new()
+	led.position = Vector3(0, 0.04, 0.24)
+	led.light_color = Color(0.85, 0.08, 0.05)
+	led.light_energy = 0.15
+	led.omni_range = 1.2
+	model.add_child(led)
+	var blink := model.create_tween().set_loops()
+	blink.tween_property(led, "light_energy", 0.65, 0.55)
+	blink.tween_property(led, "light_energy", 0.15, 0.55)
+	return body
+
+
+func glass_panel(pos: Vector3, size: Vector2, rot_deg: Vector3 = Vector3.ZERO) -> StaticBody3D:
+	var panel = BREAKABLE_GLASS.new()
+	panel.setup(size)
+	panel.position = pos
+	panel.rotation_degrees = rot_deg
+	geo.add_child(panel)
+	return panel
 
 
 func container(pos: Vector3, rot_y: float = 0.0, color: Color = Color(0.7, 0.25, 0.15), stack: int = 1) -> void:
@@ -608,8 +774,8 @@ func add_sky_env(top: Color, horizon: Color, ground_c: Color, sun_energy: float,
 	fill.light_color = Color(0.85, 0.9, 1.0)
 	fill.shadow_enabled = false
 	add_child(fill)
-	# Reflection probes are only reliable in the Forward+ renderer and only help outdoors.
-	if outdoors and RenderingServer.get_current_rendering_method() == "forward_plus":
+	# Capture indoor and outdoor geometry once so metal viewmodels have a stable environment to reflect.
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		_add_probe()
 
 
@@ -618,7 +784,7 @@ func _add_probe() -> void:
 	probe.size = Vector3(map_size.x, 14, map_size.y)
 	probe.position = Vector3(0, 5, 0)
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.interior = false
+	probe.interior = not outdoors
 	probe.box_projection = true
 	probe.intensity = 1.0
 	add_child(probe)

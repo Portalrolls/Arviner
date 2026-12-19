@@ -27,7 +27,7 @@ func build() -> void:
 	# high windows on long walls
 	for x in range(-24, 25, 8):
 		lamp(Vector3(x, H - 3.0, -L + 0.5), Color(0.7, 0.8, 1.0), 2.0, 9.0, false, false, false)
-		solid(Vector3(x, H - 2.2, -L + 0.28), Vector3(3.0, 1.2, 0.06), Gfx.flat(Color(0.8, 0.9, 1.0), 0, 0.2, Color(0.7, 0.85, 1.0), 2.5), "glass", Vector3.ZERO, false)
+		glass_panel(Vector3(x, H - 2.2, -L + 0.28), Vector2(3.0, 1.2))
 	# shelving rows
 	for row in 4:
 		var z := -14.0 + row * 8.0 if row < 4 else 0.0
@@ -39,9 +39,10 @@ func build() -> void:
 	# central loading zone
 	for p in [Vector3(-2, 0, -4), Vector3(4, 0, 2), Vector3(-5, 0, 6), Vector3(1, 0, -9)]:
 		pallet(p, rng.randf_range(-20, 20), rng.randi_range(1, 3))
+	var has_real_crate := ResourceLoader.exists("res://assets/models/polyhaven/old_military_crate/model.gltf")
 	crate(Vector3(0, 0, 0), 1.4, 12, 0)
 	crate(Vector3(1.6, 0, 0.4), 1.0, -10, 1)
-	crate(Vector3(0.6, 1.4, 0.1), 1.0, 30, 0)
+	crate(Vector3(0.6, 0.54 if has_real_crate else 1.4, 0.1), 1.0, 30, 0)
 	container(Vector3(24, 0, 12), 90.0, Color(0.2, 0.35, 0.5), 1)
 	container(Vector3(-24, 0, -4), 90.0, Color(0.6, 0.45, 0.12), 1)
 	# catwalk with stairs
@@ -52,9 +53,19 @@ func build() -> void:
 	solid(Vector3(-24.6, 5.3, 0), Vector3(0.06, 0.06, 40), steel, "metal", Vector3.ZERO, false)
 	stairs(Vector3(-24.5, 0, 18), Vector3(0, 0, -1), 21, 0.2, 0.34, 2.2, diamond)
 	stairs(Vector3(-24.5, 0, -18), Vector3(0, 0, 1), 21, 0.2, 0.34, 2.2, diamond)
-	# forklift-ish block
-	solid(Vector3(10, 0.7, -3), Vector3(1.2, 1.4, 2.2), Gfx.pbr("metal_plate", 1.0, Color(0.9, 0.7, 0.1), 0.6, 0.7), "metal", Vector3(0, 25, 0))
-	solid(Vector3(10.8, 1.6, -4.2), Vector3(0.1, 3.2, 0.1), steel, "metal", Vector3(0, 25, 0))
+	# Real industrial cart replaces the old placeholder loading block.
+	var cart := imported_prop("industrial_storage_cart", Vector3(10, 0, -3), Vector3(1.55, 1.4, 1.05), "metal", 25.0)
+	if cart == null:
+		solid(Vector3(10, 0.7, -3), Vector3(1.2, 1.4, 2.2), Gfx.pbr("metal_plate", 1.0, Color(0.9, 0.7, 0.1), 0.6, 0.7), "metal", Vector3(0, 25, 0))
+		solid(Vector3(10.8, 1.6, -4.2), Vector3(0.1, 3.2, 0.1), steel, "metal", Vector3(0, 25, 0))
+
+	# Utility equipment and surveillance make the warehouse feel occupied.
+	generator_prop(Vector3(-14, 0, 14), -25.0)
+	flood_light(Vector3(-10, 0, 12), 20.0)
+	flood_light(Vector3(10, 0, -12), 200.0)
+	security_camera(Vector3(-29.5, 8.0, 0), 90.0)
+	security_camera(Vector3(29.5, 8.0, 0), -90.0)
+	imported_visual("old_gas_mask", Vector3(16, 1.8, 21.5), Vector3.ONE * 0.8)
 	# lights: sparse, some flicker
 	var i := 0
 	for z in [-14.0, -6.0, 2.0, 10.0, 16.0]:

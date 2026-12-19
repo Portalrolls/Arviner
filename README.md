@@ -38,3 +38,10 @@ GitHub Actions (`Build Windows`) импортирует проект, прове
 - Админ-панель (Esc или F2 на полигоне): выдача любого оружия себе, всем или выбранному игроку, без перезарядки и откатов, неуязвимость, бесконечные патроны, лечение, кик.
 - Открыть для сети: порт, пароль, шифрование DTLS. Нужен проброс UDP-порта. Манекены и боты полигона локальны у хоста.
 - Ограничения: клавиши не переназначаются, бетонирование не реализовано, защита от читов не абсолютна.
+
+## Real asset pipeline
+
+Run `python tools/fetch_assets.py` before opening the project to fetch the pinned CC0 Poly Haven PBR materials and 3D models. The Windows build workflow does this automatically, verifies downloads against the API hashes, imports the GLTF assets, and records the model hierarchy for integration. See [ASSET_CREDITS.md](ASSET_CREDITS.md) for sources and licenses. The lobby includes the required Poly Haven credit.
+
+
+The visual direction is intentionally restrained and follows the anti-slop rules in [ART_DIRECTION.md](ART_DIRECTION.md).

@@ -11,10 +11,16 @@ static var _mesh_cache := {}
 static func tex(tex_name: String) -> Texture2D:
 	if _tex_cache.has(tex_name):
 		return _tex_cache[tex_name]
-	var path := TEX_DIR + tex_name + ".png"
 	var t: Texture2D = null
-	if ResourceLoader.exists(path):
-		t = load(path)
+	for ext in [".png", ".jpg", ".jpeg"]:
+		var scanned: String = "res://assets/scanned/" + tex_name + str(ext)
+		if ResourceLoader.exists(scanned):
+			t = load(scanned)
+			break
+	if t == null:
+		var path := TEX_DIR + tex_name + ".png"
+		if ResourceLoader.exists(path):
+			t = load(path)
 	_tex_cache[tex_name] = t
 	return t
 
@@ -42,7 +48,7 @@ static func pbr(set_name: String, tile: float = 1.0, tint: Color = Color.WHITE, 
 		m.normal_texture = n
 		m.normal_scale = normal_scale
 	# Fully metallic surfaces go black without strong environment reflections, so cap them.
-	m.metallic = minf(metallic, 0.3)
+	m.metallic = clampf(metallic, 0.0, 0.85)
 	m.metallic_specular = 0.6
 	if clearcoat > 0.0:
 		m.clearcoat_enabled = true
