@@ -28,7 +28,7 @@ TEXTURES = [
     ("asphalt_01", "asphalt"),
     ("brick_wall_001", "brick"),
 ]
-MODEL_IDS = ["Barrel_02", "service_pistol", "bolt_action_rifle_7_62", "machete", "stick_grenade", "old_military_crate", "industrial_storage_cart"]
+MODEL_IDS = ["Barrel_02", "service_pistol", "bolt_action_rifle_7_62", "machete", "stick_grenade", "old_military_crate", "industrial_storage_cart", "flood_lights", "portable_generator", "security_camera_01", "old_gas_mask"]
 
 
 def request_bytes(url: str) -> bytes:
@@ -201,7 +201,25 @@ def fetch_model(asset_id: str) -> dict:
     }
 
 
+def discover_rigged_models() -> None:
+    try:
+        catalog = api_json("assets?type=models")
+        if not isinstance(catalog, dict):
+            return
+        terms = ("human", "person", "soldier", "character", "rigged", "gas_mask")
+        found = []
+        for slug, metadata in catalog.items():
+            text = (str(slug) + " " + json.dumps(metadata, ensure_ascii=False)).lower()
+            if metadata.get("rigged") or any(term in text for term in terms):
+                found.append(str(slug))
+        print("[ASSET_CATALOG] possible character/rigged candidates: " + (", ".join(sorted(found)) if found else "none listed"), flush=True)
+    except Exception as exc:
+        # Discovery is advisory; pinned downloads remain deterministic.
+        print(f"[ASSET_CATALOG] candidate scan skipped: {exc}", flush=True)
+
+
 def main() -> int:
+    discover_rigged_models()
     manifest = {"provider": "Poly Haven", "license": "CC0 1.0", "textures": {}, "models": {}}
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {pool.submit(fetch_texture, asset_id, target): ("texture", asset_id) for asset_id, target in TEXTURES}
