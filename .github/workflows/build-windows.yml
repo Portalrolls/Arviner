@@ -25,7 +25,7 @@ jobs:
           $url = "https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_export_templates.tpz"
           Invoke-WebRequest $url -OutFile templates.tpz
           New-Item -ItemType Directory -Force "$env:APPDATA\Godot\export_templates\4.5.stable"
-          tar -xf templates.tpz -C "$env:APPDATA\Godot\export_templates\4.5.stable"
+          tar -xf templates.tpz --strip-components=1 -C "$env:APPDATA\Godot\export_templates\4.5.stable"
       - name: Export Windows executable
         shell: pwsh
         run: |
