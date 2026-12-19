@@ -13,8 +13,8 @@ var bob_time := 0.0
 var grenade_count := 3
 var head: Node3D
 var camera: Camera3D
-var weapon: Node3D
-var hud: CanvasLayer
+var weapon: Variant
+var hud: Variant
 
 func _ready() -> void:
 	add_to_group("player")
