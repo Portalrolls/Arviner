@@ -49,7 +49,7 @@ func _build_urban() -> void:
 
 func _spawn_bots(points: Array) -> void:
 	var count := points.size()
-	if SessionState.selected_mode == "PRACTICE":
+	if SessionState.selected_mode == "1V1 BOT":
 		count = mini(1, count)
 	for i in range(count):
 		var enemy = preload("res://scripts/enemy.gd").new()
