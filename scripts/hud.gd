@@ -3,6 +3,11 @@ extends CanvasLayer
 var health_label: Label
 var ammo_label: Label
 var status_label: Label
+var weapon_label: Label
+var grenade_label: Label
+var health_bar: ProgressBar
+var slot_panels: Array[PanelContainer] = []
+var damage_flash: ColorRect
 
 func _ready() -> void:
 	layer = 30
@@ -10,28 +15,99 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-
-	health_label = _make_label("100  |  HEALTH", 28)
-	health_label.position = Vector2(42, 42)
+	health_label = _label("100 / 100", 19)
+	health_label.position = Vector2(38, 38)
 	root.add_child(health_label)
-
-	ammo_label = _make_label("30 / 120", 30)
-	ammo_label.position = Vector2(42, 930)
+	health_bar = ProgressBar.new()
+	health_bar.position = Vector2(38, 68)
+	health_bar.size = Vector2(210, 7)
+	health_bar.show_percentage = false
+	health_bar.max_value = 100
+	root.add_child(health_bar)
+	var rec := _label("● REC   BODYCAM 01", 14)
+	rec.position = Vector2(38, 91)
+	rec.modulate = Color(0.85, 0.9, 0.84, 0.8)
+	root.add_child(rec)
+	weapon_label = _label("CARBINE", 17)
+	weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	weapon_label.anchor_left = 1
+	weapon_label.anchor_right = 1
+	weapon_label.offset_left = -310
+	weapon_label.offset_right = -38
+	weapon_label.offset_top = -118
+	weapon_label.offset_bottom = -90
+	root.add_child(weapon_label)
+	ammo_label = _label("30 / 120", 34)
+	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ammo_label.anchor_left = 1
+	ammo_label.anchor_right = 1
+	ammo_label.offset_left = -310
+	ammo_label.offset_right = -38
+	ammo_label.offset_top = -82
+	ammo_label.offset_bottom = -38
 	root.add_child(ammo_label)
-
-	status_label = _make_label("BODYCAM  •  REC", 16)
-	status_label.position = Vector2(42, 86)
-	status_label.modulate = Color(0.82, 0.86, 0.82, 0.72)
+	grenade_label = _label("G × 3", 15)
+	grenade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	grenade_label.anchor_left = 1
+	grenade_label.anchor_right = 1
+	grenade_label.offset_left = -150
+	grenade_label.offset_right = -38
+	grenade_label.offset_top = -34
+	grenade_label.offset_bottom = -8
+	root.add_child(grenade_label)
+	status_label = _label("READY", 13)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.anchor_left = 0.5
+	status_label.anchor_right = 0.5
+	status_label.offset_left = -150
+	status_label.offset_right = 150
+	status_label.offset_top = 34
+	status_label.offset_bottom = 60
 	root.add_child(status_label)
+	_build_slots(root)
+	damage_flash = ColorRect.new()
+	damage_flash.color = Color(0.65, 0.02, 0.015, 0.0)
+	damage_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	damage_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(damage_flash)
 
-func _make_label(value: String, size: int) -> Label:
+func _build_slots(root: Control) -> void:
+	var row := HBoxContainer.new()
+	row.anchor_left = 0.5
+	row.anchor_right = 0.5
+	row.anchor_top = 1.0
+	row.anchor_bottom = 1.0
+	row.offset_left = -230
+	row.offset_right = 230
+	row.offset_top = -82
+	row.offset_bottom = -18
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	root.add_child(row)
+	for name in ["01  CARBINE", "02  PISTOL", "03  SHOTGUN"]:
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(142, 54)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.035, 0.045, 0.05, 0.82)
+		style.border_color = Color(0.5, 0.58, 0.56, 0.32)
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(5)
+		panel.add_theme_stylebox_override("panel", style)
+		var label := _label(name, 11)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		panel.add_child(label)
+		row.add_child(panel)
+		slot_panels.append(panel)
+
+func _label(value: String, size: int) -> Label:
 	var label := Label.new()
 	label.text = value
 	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", Color(0.9, 0.92, 0.88, 0.88))
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	label.add_theme_constant_override("shadow_offset_x", 2)
-	label.add_theme_constant_override("shadow_offset_y", 2)
+	label.add_theme_color_override("font_color", Color(0.91, 0.94, 0.91, 0.94))
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
 	return label
 
 func set_ammo(current: int, reserve: int) -> void:
@@ -41,3 +117,25 @@ func set_ammo(current: int, reserve: int) -> void:
 func set_status(value: String) -> void:
 	if is_instance_valid(status_label):
 		status_label.text = value
+
+func set_weapon(value: String) -> void:
+	if is_instance_valid(weapon_label):
+		weapon_label.text = value
+
+func set_health(value: float, maximum: float) -> void:
+	if is_instance_valid(health_label):
+		health_label.text = "%03d / %03d" % [roundi(value), roundi(maximum)]
+	if is_instance_valid(health_bar):
+		health_bar.value = value
+		health_bar.max_value = maximum
+
+func set_grenades(value: int) -> void:
+	if is_instance_valid(grenade_label):
+		grenade_label.text = "G × %d" % value
+
+func flash_damage() -> void:
+	if not is_instance_valid(damage_flash):
+		return
+	damage_flash.color.a = 0.28
+	var tween := create_tween()
+	tween.tween_property(damage_flash, "color:a", 0.0, 0.38)
