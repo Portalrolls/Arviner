@@ -131,6 +131,8 @@ func set_status(value: String) -> void:
 func set_weapon(value: String) -> void:
 	if is_instance_valid(weapon_label):
 		weapon_label.text = value
+	if is_instance_valid(ammo_label) and (value == "COMBAT KNIFE" or value == "BARE HANDS"):
+		ammo_label.text = "MELEE"
 	var selected := 0
 	match value:
 		"SERVICE PISTOL": selected = 1
