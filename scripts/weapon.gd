@@ -83,6 +83,10 @@ func _rebuild_model() -> void:
 	var rail := _part(weapon_root, Vector3(0, body_size.y * 0.9, -0.15), Vector3(0.035, 0.018, 0.27), Color(0.035, 0.04, 0.042), 0.82, 0.28)
 	rail.material_override = _metal_material()
 	_part(weapon_root, Vector3(0, body_size.y * 1.12, -0.14), Vector3(0.08, 0.045, 0.08), Color(0.04, 0.045, 0.048), 0.7, 0.26)
+	var optic := _part(weapon_root, Vector3(0, body_size.y * 1.28, -0.16), Vector3(0.075, 0.065, 0.055), Color(0.04, 0.05, 0.05), 0.72, 0.2)
+	var glass := ShaderMaterial.new()
+	glass.shader = load("res://shaders/weapon_optic.gdshader")
+	optic.material_override = glass
 	magazine = Node3D.new()
 	magazine.position = Vector3(0, -0.17, -0.12)
 	weapon_root.add_child(magazine)
@@ -116,9 +120,8 @@ func _build_hands() -> void:
 		hand.mesh = glove
 		hand.position = Vector3(side * 0.105, -0.13, -0.18)
 		hand.rotation.z = side * -0.3
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.075, 0.09, 0.085)
-		mat.roughness = 0.92
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/viewmodel_glove.gdshader")
 		hand.material_override = mat
 		weapon_root.add_child(hand)
 
