@@ -272,12 +272,11 @@ static func shatter_glass(panel_transform: Transform3D, hit_pos: Vector3, normal
 		return
 	var glass_mat := StandardMaterial3D.new()
 	glass_mat.albedo_color = Color(0.68, 0.84, 0.92, 0.46)
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	glass_mat.roughness = 0.055
 	glass_mat.metallic = 0.04
 	glass_mat.metallic_specular = 0.95
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALPHA_PREPASS
 	var tangent := panel_transform.basis.x.normalized()
 	var bitangent := panel_transform.basis.y.normalized()
 	var outward := normal.normalized()
