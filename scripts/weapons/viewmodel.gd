@@ -94,7 +94,7 @@ func equip(slot: int, instant: bool = false) -> void:
 		weapon.queue_free()
 		weapon = null
 	weapon_id = def.id
-	weapon = WeaponModels.build(def.id)
+	weapon = WeaponModels.build(def.id, def.get("variant", ""))
 	weapon.scale = Vector3.ONE * WEAPON_SCALE
 	holder.add_child(weapon)
 	_hip = def.hip

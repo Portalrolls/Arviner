@@ -57,6 +57,9 @@ var _arm_wound := 0.0
 var _head_dizzy := 0.0
 var max_bandages := 3
 var infinite_bandages := false
+var armor_mult := 1.0
+var bandage_base := 3
+var carrying_bomb := false
 var head_y_stand := 1.62
 var head_y_crouch := 1.02
 var has_xray_hud := true
@@ -189,9 +192,22 @@ func zone_from_hit(pos: Vector3) -> String:
 
 
 # ------------------------------------------------------------------ damage
+func _fresh_bandages() -> Dictionary:
+	var n := 3 + (1 if SessionState.has_gear("bandage") else 0)
+	return {"HEAD": n, "TORSO": n, "ARM": n, "LEG": n}
+
+
+func apply_gear() -> void:
+	armor_mult = 0.8 if SessionState.has_gear("armor") else 1.0
+	bandages = _fresh_bandages()
+	max_bandages = bandages["HEAD"]
+
+
 func apply_hit(zone: String, dmg: float, pos: Vector3, dir: Vector3, attacker: Node, wid: String) -> void:
 	if not alive or god_mode:
 		return
+	if wid != "fall":
+		dmg *= armor_mult
 	hp -= dmg
 	_regen_block = 6.0
 	wound_dmg[zone] = wound_dmg.get(zone, 0.0) + dmg
@@ -254,7 +270,7 @@ func respawn(at: Transform3D) -> void:
 	hp = max_hp
 	bleed.clear()
 	wound_dmg.clear()
-	bandages = {"HEAD": 3, "TORSO": 3, "ARM": 3, "LEG": 3}
+	bandages = _fresh_bandages()
 	_arm_wound = 0.0
 	_limp = 0.0
 	vm.wounded_arm = 0.0

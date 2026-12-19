@@ -58,7 +58,7 @@ static func _grip_marker(parent: Node3D, pos: Vector3, mname: String, b: Basis) 
 	return m
 
 
-static func build(id: String) -> Node3D:
+static func build(id: String, variant: String = "") -> Node3D:
 	var root := Node3D.new()
 	root.name = id
 	match id:
@@ -67,7 +67,63 @@ static func build(id: String) -> Node3D:
 		"shotgun": _shotgun(root)
 		"knife": _knife(root)
 		_: pass
+	if variant != "":
+		_variant(root, variant)
 	return root
+
+
+## Shop variants reuse the base grips (so hands stay correct) and add or recolour parts.
+static func _variant(r: Node3D, v: String) -> void:
+	var mz := r.get_node_or_null("Muzzle") as Node3D
+	var sight := r.get_node_or_null("Sight") as Node3D
+	var steel := metal(Color(0.5, 0.5, 0.52))
+	match v:
+		"smg":
+			if mz:
+				var z0 := mz.position.z
+				Gfx.cyl_z(r, mz.position.x, mz.position.y, z0 + 0.01, z0 - 0.17, 0.021, 0.021, dark(), 20, "Suppressor")
+				for i in 5:
+					Gfx.box(r, Vector3(mz.position.x, mz.position.y, z0 - 0.025 - i * 0.03), Vector3(0.05, 0.003, 0.004), metal(), 0.001, Vector3(0, 0, 0 if i % 2 == 0 else 90))
+				mz.position.z = z0 - 0.17
+		"dmr":
+			if mz:
+				var z0 := mz.position.z
+				Gfx.cyl_z(r, mz.position.x, mz.position.y, z0 + 0.02, z0 - 0.12, 0.013, 0.013, steel, 18, "BarrelExt")
+				Gfx.cyl_z(r, mz.position.x, mz.position.y, z0 - 0.1, z0 - 0.15, 0.019, 0.019, dark(), 18, "Brake")
+				mz.position.z = z0 - 0.15
+			if sight:
+				var sp := sight.position
+				Gfx.cyl_z(r, sp.x, sp.y + 0.03, sp.z + 0.1, sp.z - 0.1, 0.021, 0.021, anodized(), 24, "ScopeTube")
+				Gfx.cyl_z(r, sp.x, sp.y + 0.03, sp.z - 0.1, sp.z - 0.145, 0.03, 0.021, anodized(), 24, "ScopeBell")
+				Gfx.cyl_z(r, sp.x, sp.y + 0.03, sp.z + 0.1, sp.z + 0.135, 0.021, 0.028, anodized(), 24, "ScopeEye")
+				Gfx.cyl_z(r, sp.x, sp.y + 0.03, sp.z - 0.1455, sp.z - 0.1465, 0.027, 0.027, glass_mat(Color(0.3, 0.55, 1.0, 0.9)), 24, "ScopeGlass")
+				Gfx.box(r, sp + Vector3(0, 0.008, 0.03), Vector3(0.018, 0.016, 0.03), anodized(), 0.002)
+				Gfx.box(r, sp + Vector3(0, 0.008, -0.05), Vector3(0.018, 0.016, 0.03), anodized(), 0.002)
+		"magnum":
+			if mz:
+				var z0 := mz.position.z
+				Gfx.cyl_z(r, mz.position.x, mz.position.y - 0.004, z0 + 0.03, z0 - 0.07, 0.013, 0.013, steel, 18, "MagnumBarrel")
+				Gfx.box(r, Vector3(mz.position.x, mz.position.y - 0.018, z0 - 0.02), Vector3(0.02, 0.012, 0.09), steel, 0.003)
+				mz.position.z = z0 - 0.07
+		"machete":
+			Gfx.box(r, Vector3(0, 0.004, -0.31), Vector3(0.0058, 0.034, 0.2), Gfx.pbr("gunmetal", 0.25, Color(2.2, 2.2, 2.3), 0.9, 0.5, 0.3), 0.0012)
+			Gfx.box(r, Vector3(0, 0.026, -0.31), Vector3(0.007, 0.004, 0.2), Gfx.flat(Color(0.08, 0.08, 0.09), 0.5, 0.3), 0.001)
+			var t := r.get_node_or_null("Tip") as Node3D
+			if t:
+				t.position.z = -0.41
+		"tanto":
+			var dm := Gfx.flat(Color(0.05, 0.05, 0.06), 0.9, 0.35)
+			Gfx.box(r, Vector3(0, 0.004, -0.11), Vector3(0.0066, 0.036, 0.19), dm, 0.001)
+			var t2 := r.get_node_or_null("Tip") as Node3D
+			if t2:
+				t2.position.z = -0.21
+		"karambit":
+			var cm := Gfx.pbr("gunmetal", 0.25, Color(2.4, 2.4, 2.5), 0.9, 0.45, 0.3)
+			for i in 6:
+				var a := deg_to_rad(15.0 + i * 24.0)
+				Gfx.box(r, Vector3(0, 0.02 + sin(a) * 0.06 - 0.03, -0.12 - cos(a) * 0.05), Vector3(0.006, 0.022, 0.05), cm, 0.001, Vector3(rad_to_deg(a) * 0.9, 0, 0))
+			var ring := Gfx.cyl_y(r, Vector3(0.0, 0.0, 0.145), 0.026, 0.026, 0.006, Gfx.flat(Color(0.7, 0.1, 0.1), 0.3, 0.5))
+			ring.rotation_degrees = Vector3(90, 0, 0)
 
 
 # ------------------------------------------------------------------ CARBINE

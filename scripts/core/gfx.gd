@@ -42,7 +42,7 @@ static func pbr(set_name: String, tile: float = 1.0, tint: Color = Color.WHITE, 
 		m.normal_texture = n
 		m.normal_scale = normal_scale
 	# Fully metallic surfaces go black without strong environment reflections, so cap them.
-	m.metallic = minf(metallic, 0.62)
+	m.metallic = minf(metallic, 0.3)
 	m.metallic_specular = 0.6
 	if clearcoat > 0.0:
 		m.clearcoat_enabled = true
@@ -63,7 +63,7 @@ static func flat(color: Color, metallic: float = 0.0, rough: float = 0.6, emissi
 		return _mat_cache[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.metallic = minf(metallic, 0.62)
+	m.metallic = minf(metallic, 0.3)
 	m.roughness = rough
 	if color.a < 0.999:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

@@ -71,6 +71,12 @@ func build(p_team: Color, p_outfit: int = 0) -> void:
 	var team_tint := Gfx.flat(team_color, 0.0, 0.7)
 	if outfit == 2:
 		camo = Gfx.pbr("fabric_dark", 0.5, Color(0.55, 0.6, 0.7))
+	var black_ops := outfit == 3
+	if black_ops:
+		camo = Gfx.pbr("fabric_dark", 0.45, Color(1.6, 1.6, 1.7), 0.0, 0.95, 1.0)
+		dark = Gfx.pbr("fabric_dark", 0.35, Color(1.15, 1.15, 1.2), 0.0, 0.85, 1.0)
+		skin = Gfx.pbr("fabric_dark", 0.2, Color(1.1, 1.1, 1.15), 0.0, 1.0, 1.0)   # balaclava
+		leather = Gfx.pbr("leather", 0.3, Color(0.35, 0.35, 0.37), 0.0, 0.8, 1.0)
 	pelvis = Node3D.new()
 	pelvis.name = "Pelvis"
 	pelvis.position = Vector3(0, 0.96, 0)
@@ -129,6 +135,8 @@ func build(p_team: Color, p_outfit: int = 0) -> void:
 	_register(helm, dark, "HEAD")
 	_part(head, Gfx.rbox(Vector3(0.2, 0.025, 0.1), 0.01, 2), dark, Vector3(0, 0.11, -0.12), "HEAD")
 	_part(head, Gfx.rbox(Vector3(0.14, 0.05, 0.02), 0.01, 2), Gfx.flat(Color(0.05, 0.06, 0.07), 0.2, 0.2), Vector3(0, 0.07, -0.105), "HEAD")  # goggles
+	if black_ops:
+		_black_ops_kit(chest, head, pelvis, dark, leather, rubber)
 	# arms
 	for side in [-1, 1]:
 		var sh := Node3D.new()
@@ -154,6 +162,39 @@ func build(p_team: Color, p_outfit: int = 0) -> void:
 	_build_hitboxes()
 	ghost_mat = Gfx.shader_mat("res://shaders/xray_ghost.gdshader", {"fade": 0.0})
 	ghost_mat.render_priority = -1
+
+
+func _black_ops_kit(chest_n: Node3D, head_n: Node3D, pelvis_n: Node3D, dark: Material, leather: Material, rubber: Material) -> void:
+	var nvg_body := Gfx.flat(Color(0.03, 0.03, 0.035), 0.7, 0.35)
+	var lens := Gfx.flat(Color(0.05, 0.4, 0.2), 0.3, 0.1, Color(0.1, 0.9, 0.4), 0.6)
+	# helmet: shroud, rails, goggles mount, headset
+	_part(head_n, Gfx.rbox(Vector3(0.1, 0.07, 0.05), 0.015, 2), nvg_body, Vector3(0, 0.205, -0.115), "HEAD")
+	_part(head_n, Gfx.rbox(Vector3(0.02, 0.05, 0.05), 0.008, 2), nvg_body, Vector3(-0.03, 0.2, -0.155), "HEAD")
+	var tube := Gfx.cyl_z(head_n, -0.03, 0.2, -0.17, -0.2, 0.018, 0.021, nvg_body, 14)
+	body_meshes.append([tube, nvg_body])
+	var glass := Gfx.cyl_z(head_n, -0.03, 0.2, -0.2, -0.2015, 0.016, 0.016, lens, 14)
+	body_meshes.append([glass, lens])
+	for sx in [-1, 1]:
+		_part(head_n, Gfx.rbox(Vector3(0.03, 0.09, 0.075), 0.015, 3), nvg_body, Vector3(0.1 * sx, 0.07, 0.0), "HEAD")   # ear cups
+		_part(head_n, Gfx.rbox(Vector3(0.01, 0.12, 0.02), 0.004, 2), dark, Vector3(0.082 * sx, 0.155, 0.0), "HEAD")      # helmet side rail
+	_part(head_n, Gfx.rbox(Vector3(0.13, 0.085, 0.03), 0.02, 3), dark, Vector3(0, 0.02, -0.105), "HEAD")                # face covering
+	_part(head_n, Gfx.rbox(Vector3(0.012, 0.025, 0.1), 0.004, 2), nvg_body, Vector3(0.09, 0.0, -0.06), "HEAD")          # mic boom
+	# chest: radio, IFAK, magazine rows, admin panel, shoulder armour
+	_part(chest_n, Gfx.rbox(Vector3(0.09, 0.17, 0.07), 0.015, 2), nvg_body, Vector3(-0.11, 0.1, 0.17), "TORSO")
+	_part(chest_n, Gfx.rbox(Vector3(0.012, 0.2, 0.012), 0.004, 2), nvg_body, Vector3(-0.13, 0.28, 0.17), "TORSO")      # antenna
+	_part(chest_n, Gfx.rbox(Vector3(0.12, 0.08, 0.04), 0.01, 2), dark, Vector3(0.1, 0.08, 0.17), "TORSO")
+	for i in 4:
+		_part(chest_n, Gfx.rbox(Vector3(0.06, 0.1, 0.045), 0.01, 2), dark, Vector3(-0.135 + i * 0.09, -0.065, -0.155), "TORSO")
+	_part(chest_n, Gfx.rbox(Vector3(0.12, 0.05, 0.02), 0.008, 2), Gfx.flat(Color(0.18, 0.2, 0.15), 0.0, 0.9), Vector3(0, 0.2, -0.155), "TORSO")
+	_part(chest_n, Gfx.rbox(Vector3(0.04, 0.14, 0.1), 0.012, 2), dark, Vector3(0.22, 0.17, 0.0), "TORSO")
+	_part(chest_n, Gfx.rbox(Vector3(0.04, 0.14, 0.1), 0.012, 2), dark, Vector3(-0.22, 0.17, 0.0), "TORSO")
+	# waist: drop holster, dump pouch, tourniquet
+	_part(pelvis_n, Gfx.rbox(Vector3(0.05, 0.2, 0.08), 0.015, 2), nvg_body, Vector3(0.21, -0.14, -0.02), "R_LEG")
+	_part(pelvis_n, Gfx.rbox(Vector3(0.1, 0.1, 0.06), 0.015, 2), dark, Vector3(-0.15, -0.02, 0.15), "TORSO")
+	_part(pelvis_n, Gfx.rbox(Vector3(0.03, 0.06, 0.03), 0.008, 2), Gfx.flat(Color(0.8, 0.35, 0.1), 0.0, 0.7), Vector3(-0.18, -0.08, -0.09), "TORSO")
+	# small backpack with glow strip
+	_part(chest_n, Gfx.rbox(Vector3(0.3, 0.32, 0.12), 0.03, 3), dark, Vector3(0, 0.08, 0.21), "TORSO")
+	_part(chest_n, Gfx.rbox(Vector3(0.28, 0.01, 0.01), 0.002, 1), Gfx.flat(Color(0.8, 0.8, 0.8), 0.0, 0.5, Color(0.3, 0.9, 1.0), 1.4), Vector3(0, 0.02, 0.275), "TORSO")
 
 
 func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, zone: String = "") -> MeshInstance3D:
@@ -310,7 +351,7 @@ func _add_area(zone: String, parent: Node3D, shape: Shape3D, pos: Vector3) -> vo
 
 
 # ------------------------------------------------------------------ weapon
-func equip(id: String) -> void:
+func equip(id: String, variant: String = "") -> void:
 	if weapon:
 		weapon.queue_free()
 		weapon = null
@@ -319,7 +360,7 @@ func equip(id: String) -> void:
 	for i in WeaponDefs.DEFS.size():
 		if WeaponDefs.DEFS[i].id == id:
 			slot = i
-	weapon = WeaponModels.build(id)
+	weapon = WeaponModels.build(id, variant)
 	weapon_mount.add_child(weapon)
 	weapon.position = Vector3(0.06, 0.08, -0.22) if id != "pistol" else Vector3(0.06, 0.1, -0.3)
 	var fl := FX.build_flash_node(1.0 if id != "shotgun" else 1.5)

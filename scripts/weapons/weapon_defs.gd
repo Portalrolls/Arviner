@@ -5,7 +5,7 @@ extends RefCounted
 const SLOT_COUNT := 5
 
 # hip: viewmodel offset (camera space) when not aiming. kick: viewmodel back-kick in metres.
-const DEFS := [
+static var DEFS: Array = [
 	{
 		"id": "carbine", "name": "ARV-4 CARBINE", "short": "CARBINE", "type": "gun", "auto": true,
 		"mag": 30, "reserve": 150, "interval": 0.082, "damage": 27.0, "range": 140.0, "pellets": 1,
@@ -38,6 +38,28 @@ const DEFS := [
 		"hip": Vector3(0.0, -0.1, -0.25), "mag": 0, "reserve": 0,
 	},
 ]
+
+
+static var _base: Array = []
+
+
+## Rebuilds DEFS from pristine data, then overlays the equipped shop items (see Shop).
+static func apply_loadout(loadout: Dictionary) -> void:
+	if _base.is_empty():
+		_base = DEFS.duplicate(true)
+	DEFS = _base.duplicate(true)
+	for slot_key in loadout:
+		var item: Dictionary = Shop.item(loadout[slot_key])
+		if item.is_empty() or not item.has("slot"):
+			continue
+		var slot: int = item.slot
+		var d: Dictionary = (_base[slot] as Dictionary).duplicate(true)
+		for k in item.get("stats", {}):
+			d[k] = item.stats[k]
+		d["name"] = item.name
+		d["short"] = item.get("short", item.name)
+		d["variant"] = item.get("variant", "")
+		DEFS[slot] = d
 
 
 static func get_def(slot: int) -> Dictionary:

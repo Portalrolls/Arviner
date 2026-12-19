@@ -33,10 +33,10 @@ var curl_speed := 14.0
 
 func build(left: bool) -> void:
 	is_left = left
-	glove_mat = Gfx.pbr("leather", 0.12, Color(1.7, 1.7, 1.7), 0.0, 0.9, 1.2)
+	glove_mat = Gfx.pbr("leather", 0.12, Color(0.9, 0.9, 0.95), 0.0, 0.8, 1.2)
 	var knuckle := Gfx.pbr("rubber", 0.05, Color(1.4, 1.4, 1.4), 0.0, 0.6, 1.0, false, 0.4)
 	var fabric := Gfx.pbr("fabric_dark", 0.09, Color(1.6, 1.6, 1.7), 0.0, 1.0, 1.4)
-	sleeve_mat = Gfx.pbr("fabric_camo", 0.3, Color(1.25, 1.25, 1.25), 0.0, 1.0, 1.0)
+	sleeve_mat = Gfx.pbr("fabric_dark", 0.2, Color(1.9, 1.9, 2.0), 0.0, 0.95, 1.2)
 	ghost_mat = Gfx.shader_mat("res://shaders/xray_ghost.gdshader", {"fade": 0.0})
 	hand_pivot = Node3D.new()
 	hand_pivot.name = "HandPivot"

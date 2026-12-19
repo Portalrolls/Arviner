@@ -13,7 +13,7 @@ var slot := 0
 var mags := [0, 0, 0, 0, 0]
 var reserves := [0, 0, 0, 0, 0]
 var mode_idx := [0, 0, 0, 0, 0]
-var grenades := 3
+var grenades := 3 + (2 if SessionState.has_gear("frag") else 0)
 var infinite_ammo := false
 var reloading := false
 var busy := false           # grenade / bandage / inspect
@@ -39,7 +39,7 @@ func refill() -> void:
 	for i in WeaponDefs.DEFS.size():
 		mags[i] = WeaponDefs.DEFS[i].mag
 		reserves[i] = WeaponDefs.DEFS[i].reserve
-	grenades = 3
+	grenades = 3 + (2 if SessionState.has_gear("frag") else 0)
 	changed.emit()
 
 

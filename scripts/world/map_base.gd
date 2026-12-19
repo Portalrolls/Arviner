@@ -601,6 +601,13 @@ func add_sky_env(top: Color, horizon: Color, ground_c: Color, sun_energy: float,
 		sun.shadow_blur = 1.2
 		sun.light_angular_distance = 0.5
 		add_child(sun)
+	# Soft shadowless fill so faces turned away from lights never go pitch black.
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-40, 150, 0)
+	fill.light_energy = 0.28
+	fill.light_color = Color(0.85, 0.9, 1.0)
+	fill.shadow_enabled = false
+	add_child(fill)
 	# Reflection probes are only reliable in the Forward+ renderer and only help outdoors.
 	if outdoors and RenderingServer.get_current_rendering_method() == "forward_plus":
 		_add_probe()

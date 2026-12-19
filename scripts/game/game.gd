@@ -36,8 +36,10 @@ func _ready() -> void:
 	limit = SessionState.score_limit
 	if mode == "1V1 DUEL":
 		limit = mini(limit, 10)
+	WeaponDefs.apply_loadout(SessionState.loadout)
 	_build_map()
 	_build_player()
+	player.apply_gear()
 	_build_post()
 	hud = Hud.new()
 	add_child(hud)
@@ -126,7 +128,7 @@ func spawn_bot(team: String, weapon: String, at: Transform3D, frozen: bool = fal
 	var b := Bot.new()
 	b.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(b)
-	b.setup(team, weapon, BLUE_COL if team == "BLUE" else RED_COL, 0 if team == "RED" else 2)
+	b.setup(team, weapon, BLUE_COL if team == "BLUE" else RED_COL, 0 if team == "RED" else 3)
 	b.global_transform = at
 	b.rotation.y = at.basis.get_euler().y
 	b._yaw_goal = b.rotation.y
