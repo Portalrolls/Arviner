@@ -90,33 +90,33 @@ def file_records(node, path=()):
 
 
 def texture_candidates(files: dict, target_map: str):
-    resolution = files.get("2k") or files.get("1k") or files.get("4k")
-    if not isinstance(resolution, dict):
-        raise RuntimeError("Poly Haven texture response has no usable resolution tier")
+    # The legacy API is mostly keyed by 1k/2k/4k, but a few older assets
+    # expose an extra wrapper. Walk the complete tree and rank by resolution.
     candidates = []
-    for path, record in file_records(resolution):
+    for path, record in file_records(files):
         if len(path) < 2:
             continue
-        joined = normal_key(" ".join(path[:-1]))
-        fmt = normal_key(path[-1])
+        normalized = [normal_key(part) for part in path]
+        joined = "".join(normalized[:-1])
+        fmt = normalized[-1]
         if target_map == "albedo":
             matched = "diffuse" in joined or "albedo" in joined
         elif target_map == "normal":
             matched = "norgl" in joined or "normalgl" in joined or ("normal" in joined and "dx" not in joined)
         else:
-            matched = normal_key(path[-2]) in {"rough", "roughness"}
+            matched = any(normal_key(part) in {"rough", "roughness"} for part in path[:-1])
         if not matched:
             continue
-        if target_map == "normal" and ("dx" in joined or "directx" in joined):
+        if target_map == "normal" and ("directx" in joined or "normaldx" in joined):
             continue
-        score = 0 if fmt == "png" else 1 if fmt in {"jpg", "jpeg"} else 5
+        score = 0 if "2k" in normalized else 1 if "1k" in normalized else 2 if "4k" in normalized else 4
+        score += 0 if fmt == "png" else 1 if fmt in {"jpg", "jpeg"} else 10
         if target_map == "normal" and ("gl" in joined or "norgl" in joined):
             score -= 2
-        if fmt not in {"png", "jpg", "jpeg"}:
-            score += 10
         candidates.append((score, record))
     if not candidates:
-        raise RuntimeError(f"Could not locate {target_map} map in Poly Haven response")
+        keys = ", ".join(str(k) for k in files.keys()) if isinstance(files, dict) else type(files).__name__
+        raise RuntimeError(f"Could not locate {target_map} map in Poly Haven response; top-level keys: {keys}")
     candidates.sort(key=lambda item: item[0])
     return candidates[0][1]
 
