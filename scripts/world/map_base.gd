@@ -226,18 +226,33 @@ func sway(node: Node3D, speed: float = 1.0, amp: float = 1.0) -> void:
 
 # ------------------------------------------------------------------ props
 func crate(pos: Vector3, size: float = 1.0, rot_y: float = 0.0, kind: int = 0) -> void:
+	if kind == 0 and ResourceLoader.exists("res://assets/models/polyhaven/old_military_crate/model.gltf"):
+		var scale_factor := size / 0.8
+		var real_crate := imported_prop(
+			"old_military_crate",
+			pos,
+			Vector3(size, size * 0.4, size * 0.56),
+			"wood",
+			rot_y,
+			Vector3.ONE * scale_factor,
+			Vector3(0.5 * scale_factor, 0, 0),
+			true
+		)
+		if real_crate:
+			return
 	var mat: Material = Gfx.pbr("wood", 0.9, Color(1, 0.95, 0.9)) if kind == 0 else Gfx.pbr("metal_plate", 1.0, Color(0.55, 0.62, 0.5), 0.5, 0.9)
 	var sb := solid(pos + Vector3(0, size * 0.5, 0), Vector3(size, size, size), mat, "wood" if kind == 0 else "metal", Vector3(0, rot_y, 0))
-	# frame battens
+	# frame battens on the procedural fallback only
 	var bat := Gfx.pbr("wood", 0.5, Color(0.7, 0.6, 0.5))
-	for s in [-1, 1]:
-		for ax in [0, 1]:
-			var sz := Vector3(size * 1.02, 0.08, 0.08) if ax == 0 else Vector3(0.08, size * 1.02, 0.08)
+	for side in [-1, 1]:
+		for axis in [0, 1]:
 			if kind == 0:
-				var mi := deco(sb, _bm(sz), bat, Vector3(0, s * size * 0.46 if ax == 0 else 0, size * 0.5 + 0.0))
-				if ax == 1:
-					mi.position = Vector3(s * size * 0.46, 0, size * 0.5)
-				var mi2 := deco(sb, _bm(sz), bat, mi.position * Vector3(1, 1, -1))
+				var beam_size := Vector3(size * 1.02, 0.08, 0.08) if axis == 0 else Vector3(0.08, size * 1.02, 0.08)
+				var beam_pos := Vector3(0, side * size * 0.46 if axis == 0 else 0, size * 0.5)
+				if axis == 1:
+					beam_pos = Vector3(side * size * 0.46, 0, size * 0.5)
+				deco(sb, _bm(beam_size), bat, beam_pos)
+				deco(sb, _bm(beam_size), bat, beam_pos * Vector3(1, 1, -1))
 
 
 func _bm(sz: Vector3) -> BoxMesh:
@@ -278,6 +293,42 @@ func barrel(pos: Vector3, color: Color = Color(0.2, 0.35, 0.55)) -> void:
 		cm.height = 0.04
 		cm.radial_segments = 20
 		deco(body, cm, Gfx.flat(color * 0.6, 0.8, 0.4), Vector3(0, y, 0))
+
+
+func imported_prop(asset_id: String, pos: Vector3, collision_size: Vector3, surface: String = "metal", rot_y: float = 0.0, model_scale: Vector3 = Vector3.ONE, visual_offset: Vector3 = Vector3.ZERO, hide_variant_b: bool = false) -> StaticBody3D:
+	var model_path := "res://assets/models/polyhaven/" + asset_id + "/model.gltf"
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/polyhaven/" + asset_id + "/model.glb"
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return null
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.set_meta("surface", surface)
+	body.position = pos
+	body.rotation_degrees.y = rot_y
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = collision_size
+	collision.shape = shape
+	collision.position.y = collision_size.y * 0.5
+	body.add_child(collision)
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		body.free()
+		return null
+	model.scale = model_scale
+	model.position = visual_offset
+	if hide_variant_b:
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			if node.name.to_lower().ends_with("_b"):
+				(node as MeshInstance3D).visible = false
+	body.add_child(model)
+	geo.add_child(body)
+	return body
 
 
 func glass_panel(pos: Vector3, size: Vector2, rot_deg: Vector3 = Vector3.ZERO) -> StaticBody3D:
