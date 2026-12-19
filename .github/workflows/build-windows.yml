@@ -1,9 +1,15 @@
 name: Build Windows
 
+concurrency:
+  group: arviners-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
     branches: [main, "art-pass/**"]
+  pull_request:
+    branches: [main]
 
 jobs:
   export:
@@ -14,7 +20,7 @@ jobs:
       - name: Fetch and verify CC0 Poly Haven assets
         shell: pwsh
         run: |
-          python tools/fetch_assets.py
+          if (Test-Path "tools/fetch_assets.py") { python tools/fetch_assets.py } else { throw "Asset fetch script is missing." }
       - name: Download Godot
         shell: pwsh
         run: |
@@ -47,6 +53,10 @@ jobs:
             @{ Name = "export"; Args = '--headless --path . --export-debug "Windows Desktop" "build/Arviner-BODYCAM.exe" --verbose' }
           )
           foreach ($step in $steps) {
+            if ($step.Name -eq "inspect" -and -not (Test-Path "tools/inspect_models.gd")) {
+              Write-Host "Model inspector is not present; skipping."
+              continue
+            }
             $stdout = "logs/$($step.Name).stdout.txt"
             $stderr = "logs/$($step.Name).stderr.txt"
             $process = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $step.Args -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
