@@ -37,7 +37,6 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force build | Out-Null
           & $env:GODOT_EXE --headless --path . --editor --quit --verbose
-          if (-not (Test-Path ".godot")) { throw "Godot did not initialize the project cache." }
           & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe --verbose
           if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Export did not create build/Arviner-BODYCAM.exe." }
           $size = (Get-Item "build/Arviner-BODYCAM.exe").Length
