@@ -17,20 +17,30 @@ jobs:
           $url = "https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_win64.exe.zip"
           Invoke-WebRequest $url -OutFile godot.zip
           Expand-Archive godot.zip -DestinationPath godot
-          $exe = Get-ChildItem godot -Filter "*.exe" | Select-Object -First 1
-          Move-Item $exe.FullName godot.exe
+          $exe = Get-ChildItem godot -Filter "Godot_v4.5-stable_win64.exe" -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "Godot executable was not found in the release archive." }
+          Write-Host "Using original executable name: $($exe.FullName)"
+          echo "GODOT_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Download export templates
         shell: pwsh
         run: |
           $url = "https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_export_templates.tpz"
           Invoke-WebRequest $url -OutFile templates.tpz
-          New-Item -ItemType Directory -Force "$env:APPDATA\Godot\export_templates\4.5.stable"
-          tar -xf templates.tpz --strip-components=1 -C "$env:APPDATA\Godot\export_templates\4.5.stable"
-      - name: Export Windows executable
+          $templateDir = "$env:APPDATA\Godot\export_templates\4.5.stable"
+          New-Item -ItemType Directory -Force $templateDir | Out-Null
+          tar -xf templates.tpz --strip-components=1 -C $templateDir
+          if (-not (Test-Path "$templateDir\windows_release_x86_64.exe")) {
+            throw "Windows x86_64 export template was not installed."
+          }
+      - name: Validate project and export Windows executable
         shell: pwsh
         run: |
-          .\godot.exe --headless --path . --editor --quit
-          .\godot.exe --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe
+          New-Item -ItemType Directory -Force build | Out-Null
+          & $env:GODOT_EXE --headless --path . --editor --quit
+          if ($LASTEXITCODE -ne 0) { throw "Godot project validation failed with exit code $LASTEXITCODE" }
+          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe
+          if ($LASTEXITCODE -ne 0) { throw "Windows export failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Export did not create the executable." }
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
