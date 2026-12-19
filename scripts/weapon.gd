@@ -3,13 +3,14 @@ extends Node3D
 signal ammo_changed(current: int, reserve: int)
 signal weapon_event(message: String)
 signal weapon_changed(weapon_name: String)
+signal hit_confirmed(headshot: bool, killed: bool)
 
 const WEAPONS := [
 	{"name": "CARBINE", "capacity": 30, "damage": 28.0, "interval": 0.105, "reserve": 120, "automatic": true, "body": Vector3(0.105, 0.12, 0.42), "barrel": 0.34},
 	{"name": "SERVICE PISTOL", "capacity": 17, "damage": 42.0, "interval": 0.22, "reserve": 68, "automatic": false, "body": Vector3(0.09, 0.105, 0.25), "barrel": 0.16},
 	{"name": "BREACH SHOTGUN", "capacity": 8, "damage": 15.0, "interval": 0.72, "reserve": 40, "automatic": false, "body": Vector3(0.14, 0.14, 0.56), "barrel": 0.48},
-	{"name": "COMBAT KNIFE", "capacity": 0, "damage": 68.0, "interval": 0.52, "reserve": 0, "automatic": false, "melee": true},
-	{"name": "BARE HANDS", "capacity": 0, "damage": 24.0, "interval": 0.42, "reserve": 0, "automatic": false, "melee": true}
+	{"name": "COMBAT KNIFE", "capacity": 0, "damage": 68.0, "interval": 0.52, "reserve": 0, "melee": true},
+	{"name": "BARE HANDS", "capacity": 0, "damage": 24.0, "interval": 0.42, "reserve": 0, "melee": true}
 ]
 var ammo_by_slot := [30, 17, 8, 0, 0]
 var reserve_by_slot := [120, 68, 40, 0, 0]
@@ -129,7 +130,7 @@ func set_camera(value: Camera3D) -> void:
 	camera = value
 
 func is_automatic() -> bool:
-	return bool(WEAPONS[slot].automatic)
+	return bool(WEAPONS[slot].get("automatic", false))
 
 func fire() -> void:
 	if is_reloading or is_inspecting or not can_fire:
@@ -150,15 +151,31 @@ func fire() -> void:
 	weapon_event.emit("FIRING")
 	_set_cooldown(float(profile.interval))
 	if camera:
-		var origin := camera.global_position
-		var direction := -camera.global_transform.basis.z
-		var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 120.0)
-		var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
-		if hit and hit.collider:
-			if hit.collider.has_method("take_hit"):
-				hit.collider.take_hit(float(profile.damage), hit.position)
-			elif hit.collider.has_method("take_damage"):
-				hit.collider.take_damage(float(profile.damage))
+		var pellet_count := 8 if slot == 2 else 1
+		var pellet_damage := float(profile.damage) / float(pellet_count) if slot == 2 else float(profile.damage)
+		var any_hit := false
+		var any_headshot := false
+		var any_kill := false
+		for pellet in range(pellet_count):
+			var origin := camera.global_position
+			var direction := -camera.global_transform.basis.z
+			if pellet_count > 1:
+				direction = (direction + camera.global_transform.basis.x * randf_range(-0.035, 0.035) + camera.global_transform.basis.y * randf_range(-0.025, 0.025)).normalized()
+			var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 120.0)
+			var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
+			if hit and hit.collider:
+				var result: Variant = null
+				if hit.collider.has_method("take_hit"):
+					result = hit.collider.take_hit(pellet_damage, hit.position)
+				elif hit.collider.has_method("take_damage"):
+					hit.collider.take_damage(pellet_damage)
+					result = {"headshot": false, "killed": false}
+				if result is Dictionary:
+					any_hit = true
+					any_headshot = any_headshot or bool(result.get("headshot", false))
+					any_kill = any_kill or bool(result.get("killed", false))
+		if any_hit:
+			hit_confirmed.emit(any_headshot, any_kill)
 	_play_recoil()
 	if muzzle_flash:
 		muzzle_flash.light_energy = 3.5
@@ -176,10 +193,13 @@ func _melee_hit(damage: float) -> void:
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 1.8)
 	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider:
+		var result: Variant = null
 		if hit.collider.has_method("take_hit"):
-			hit.collider.take_hit(damage, hit.position)
+			result = hit.collider.take_hit(damage, hit.position)
 		elif hit.collider.has_method("take_damage"):
 			hit.collider.take_damage(damage)
+		if result is Dictionary:
+			hit_confirmed.emit(bool(result.get("headshot", false)), bool(result.get("killed", false)))
 
 func _play_melee() -> void:
 	if _busy_tween and _busy_tween.is_running():
