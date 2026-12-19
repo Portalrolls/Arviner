@@ -5,6 +5,7 @@ extends StaticBody3D
 @export var damage := 6.0
 var cooldown := 2.0
 var visual: MeshInstance3D
+var visual_material: StandardMaterial3D
 var muzzle: OmniLight3D
 
 func _ready() -> void:
@@ -22,10 +23,10 @@ func _ready() -> void:
 	mesh.height = 1.65
 	visual.mesh = mesh
 	visual.position.y = 0.82
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.12, 0.15, 0.16)
-	mat.roughness = 0.88
-	visual.material_override = mat
+	visual_material = StandardMaterial3D.new()
+	visual_material.albedo_color = Color(0.12, 0.15, 0.16)
+	visual_material.roughness = 0.88
+	visual.material_override = visual_material
 	add_child(visual)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
@@ -33,7 +34,7 @@ func _ready() -> void:
 	head_mesh.height = 0.38
 	head.mesh = head_mesh
 	head.position.y = 1.72
-	head.material_override = mat
+	head.material_override = visual_material
 	add_child(head)
 	muzzle = OmniLight3D.new()
 	muzzle.light_color = Color(1.0, 0.28, 0.12)
@@ -58,7 +59,7 @@ func _process(delta: float) -> void:
 
 func take_damage(amount: float) -> void:
 	if visual:
-		visual.material_override.albedo_color = Color(0.55, 0.12, 0.08)
+		visual_material.albedo_color = Color(0.55, 0.12, 0.08)
 	health -= amount
 	if health <= 0.0:
 		queue_free()
