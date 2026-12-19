@@ -8,6 +8,10 @@ func _ready() -> void:
 	_bind("sprint", KEY_SHIFT)
 	_bind("reload", KEY_R)
 	_bind("inspect", KEY_V)
+	_bind("slot_1", KEY_1)
+	_bind("slot_2", KEY_2)
+	_bind("slot_3", KEY_3)
+	_bind("throw_grenade", KEY_G)
 	_bind_mouse("fire", MOUSE_BUTTON_LEFT)
 
 func _bind(action: String, key: Key) -> void:
