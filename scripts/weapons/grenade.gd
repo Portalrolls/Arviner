@@ -49,7 +49,7 @@ func _ready() -> void:
 			_add_fallback_visual()
 	else:
 		_add_fallback_visual()
-	body_entered.connect(func(_b): Sfx.play_at("grenade_bounce", global_position, -6.0, 0.1, 20.0, 4.0))
+	body_entered.connect(_on_body_entered)
 
 
 func _add_fallback_visual() -> void:
@@ -82,7 +82,7 @@ func _on_body_entered(_body: Node3D) -> void:
 	if loop is SceneTree and loop.root:
 		var sfx_node := loop.root.get_node_or_null("Sfx")
 		if sfx_node:
-			sfx_node.call("play_at", "impact_metal", global_position, -7.0, 0.2, 12.0, 2.0)
+			sfx_node.call("play_at", "grenade_bounce", global_position, -6.0, 0.1, 20.0, 4.0)
 
 
 func _physics_process(delta: float) -> void:

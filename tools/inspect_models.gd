@@ -58,6 +58,7 @@ func _initialize() -> void:
 	var map := MapBase.new()
 	map.geo = NavigationRegion3D.new()
 	map.add_child(map.geo)
+	root.add_child(map)
 	map.barrel(Vector3.ZERO)
 	if map.geo.get_child_count() != 1:
 		push_error("[MODEL_INSPECT] imported barrel prop did not instantiate")
@@ -67,6 +68,14 @@ func _initialize() -> void:
 	var cart := map.imported_prop("industrial_storage_cart", Vector3(4, 0, 0), Vector3(1.55, 1.4, 1.05), "metal")
 	if cart == null:
 		push_error("[MODEL_INSPECT] industrial storage cart did not instantiate")
+	if map.generator_prop(Vector3(6, 0, 0)) == null:
+		push_error("[MODEL_INSPECT] portable generator prop did not instantiate")
+	if map.flood_light(Vector3(8, 0, 0)) == null:
+		push_error("[MODEL_INSPECT] single floodlight prop did not instantiate")
+	if map.security_camera(Vector3(10, 4, 0)) == null:
+		push_error("[MODEL_INSPECT] security camera prop did not instantiate")
+	if map.imported_visual("old_gas_mask", Vector3(12, 1.8, 0), Vector3.ONE * 0.8) == null:
+		push_error("[MODEL_INSPECT] hanging gas mask prop did not instantiate")
 	map.free()
 
 	# Exercise the breakable-glass scene setup and its shader resource.

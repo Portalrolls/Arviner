@@ -58,6 +58,14 @@ func build() -> void:
 	if cart == null:
 		solid(Vector3(10, 0.7, -3), Vector3(1.2, 1.4, 2.2), Gfx.pbr("metal_plate", 1.0, Color(0.9, 0.7, 0.1), 0.6, 0.7), "metal", Vector3(0, 25, 0))
 		solid(Vector3(10.8, 1.6, -4.2), Vector3(0.1, 3.2, 0.1), steel, "metal", Vector3(0, 25, 0))
+
+	# Utility equipment and surveillance make the warehouse feel occupied.
+	generator_prop(Vector3(-14, 0, 14), -25.0)
+	flood_light(Vector3(-10, 0, 12), 20.0)
+	flood_light(Vector3(10, 0, -12), 200.0)
+	security_camera(Vector3(-29.5, 8.0, 0), 90.0)
+	security_camera(Vector3(29.5, 8.0, 0), -90.0)
+	imported_visual("old_gas_mask", Vector3(16, 1.8, 21.5), Vector3.ONE * 0.8)
 	# lights: sparse, some flicker
 	var i := 0
 	for z in [-14.0, -6.0, 2.0, 10.0, 16.0]:

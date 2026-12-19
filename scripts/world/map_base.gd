@@ -295,7 +295,7 @@ func barrel(pos: Vector3, color: Color = Color(0.2, 0.35, 0.55)) -> void:
 		deco(body, cm, Gfx.flat(color * 0.6, 0.8, 0.4), Vector3(0, y, 0))
 
 
-func imported_prop(asset_id: String, pos: Vector3, collision_size: Vector3, surface: String = "metal", rot_y: float = 0.0, model_scale: Vector3 = Vector3.ONE, visual_offset: Vector3 = Vector3.ZERO, hide_variant_b: bool = false) -> StaticBody3D:
+func imported_prop(asset_id: String, pos: Vector3, collision_size: Vector3, surface: String = "metal", rot_y: float = 0.0, model_scale: Vector3 = Vector3.ONE, visual_offset: Vector3 = Vector3.ZERO, hide_variant_b: bool = false, include_prefix: String = "") -> StaticBody3D:
 	var model_path := "res://assets/models/polyhaven/" + asset_id + "/model.gltf"
 	if not ResourceLoader.exists(model_path):
 		model_path = "res://assets/models/polyhaven/" + asset_id + "/model.glb"
@@ -326,8 +326,89 @@ func imported_prop(asset_id: String, pos: Vector3, collision_size: Vector3, surf
 		for node in model.find_children("*", "MeshInstance3D", true, false):
 			if node.name.to_lower().ends_with("_b"):
 				(node as MeshInstance3D).visible = false
+	if not include_prefix.is_empty():
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).visible = node.name.begins_with(include_prefix)
 	body.add_child(model)
 	geo.add_child(body)
+	return body
+
+
+func imported_visual(asset_id: String, pos: Vector3, model_scale: Vector3 = Vector3.ONE, rot_deg: Vector3 = Vector3.ZERO, visual_offset: Vector3 = Vector3.ZERO) -> Node3D:
+	var model_path := "res://assets/models/polyhaven/" + asset_id + "/model.gltf"
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/polyhaven/" + asset_id + "/model.glb"
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return null
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return null
+	model.scale = model_scale
+	model.rotation_degrees = rot_deg
+	model.position = pos + visual_offset
+	geo.add_child(model)
+	return model
+
+
+func generator_prop(pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	var body := imported_prop("portable_generator", pos, Vector3(0.84, 0.6, 0.58), "metal", rot_y)
+	if body == null:
+		return null
+	var model := body.get_child(1) as Node3D
+	var dial := model.find_child("portable_generator_dial", true, false) as Node3D
+	if dial:
+		var base_angle := dial.rotation.x
+		var dial_tween := dial.create_tween().set_loops()
+		dial_tween.tween_property(dial, "rotation:x", base_angle + 0.06, 1.3).set_trans(Tween.TRANS_SINE)
+		dial_tween.tween_property(dial, "rotation:x", base_angle - 0.06, 1.3).set_trans(Tween.TRANS_SINE)
+	var indicator := OmniLight3D.new()
+	indicator.position = Vector3(-0.260, 0.438, 0.238)
+	indicator.light_color = Color(0.9, 0.48, 0.16)
+	indicator.light_energy = 0.2
+	indicator.omni_range = 1.2
+	body.add_child(indicator)
+	var blink := body.create_tween().set_loops()
+	blink.tween_property(indicator, "light_energy", 0.8, 0.7)
+	blink.tween_property(indicator, "light_energy", 0.2, 0.7)
+	return body
+
+
+func flood_light(pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	var body := imported_prop("flood_lights", pos, Vector3(0.85, 1.9, 0.75), "metal", rot_y, Vector3.ONE, Vector3(-1.0, 0, 0), false, "flood_lights_standing_single_")
+	if body == null:
+		return null
+	var model := body.get_child(1) as Node3D
+	var spot := SpotLight3D.new()
+	spot.position = Vector3(0, 1.58, 0.05)
+	spot.rotation_degrees.x = -55
+	spot.spot_range = 12.0
+	spot.spot_angle = 42.0
+	spot.light_energy = 2.2
+	model.add_child(spot)
+	return body
+
+
+func security_camera(pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	var body := imported_prop("security_camera_01", pos, Vector3(0.18, 0.3, 0.56), "metal", rot_y)
+	if body == null:
+		return null
+	var model := body.get_child(1) as Node3D
+	var sweep := model.create_tween().set_loops()
+	sweep.tween_property(model, "rotation:y", 0.12, 2.4).set_trans(Tween.TRANS_SINE)
+	sweep.tween_property(model, "rotation:y", -0.12, 4.8).set_trans(Tween.TRANS_SINE)
+	sweep.tween_property(model, "rotation:y", 0.0, 2.4).set_trans(Tween.TRANS_SINE)
+	var led := OmniLight3D.new()
+	led.position = Vector3(0, 0.04, 0.24)
+	led.light_color = Color(0.85, 0.08, 0.05)
+	led.light_energy = 0.15
+	led.omni_range = 1.2
+	model.add_child(led)
+	var blink := model.create_tween().set_loops()
+	blink.tween_property(led, "light_energy", 0.65, 0.55)
+	blink.tween_property(led, "light_energy", 0.15, 0.55)
 	return body
 
 
