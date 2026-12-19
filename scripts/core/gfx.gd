@@ -13,7 +13,7 @@ static func tex(tex_name: String) -> Texture2D:
 		return _tex_cache[tex_name]
 	var t: Texture2D = null
 	for ext in [".png", ".jpg", ".jpeg"]:
-		var scanned := "res://assets/scanned/" + tex_name + ext
+		var scanned: String = "res://assets/scanned/" + tex_name + str(ext)
 		if ResourceLoader.exists(scanned):
 			t = load(scanned)
 			break
