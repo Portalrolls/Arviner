@@ -8,6 +8,7 @@ config/description="A grounded first-person body-camera shooter prototype."
 
 [autoload]
 InputSetup="*res://scripts/input_setup.gd"
+SessionState="*res://scripts/session_state.gd"
 
 [display]
 window/size/viewport_width=1920
