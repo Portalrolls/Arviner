@@ -52,6 +52,7 @@ func _ready() -> void:
 	weapon.ammo_changed.connect(hud.set_ammo)
 	weapon.weapon_event.connect(hud.set_status)
 	weapon.weapon_changed.connect(hud.set_weapon)
+	weapon.hit_confirmed.connect(hud.show_hit_marker)
 	hud.set_health(health, max_health)
 	hud.set_grenades(grenade_count)
 	hud.set_bandages(bandages)
