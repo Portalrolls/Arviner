@@ -12,6 +12,11 @@ func _ready() -> void:
 	_bind("slot_2", KEY_2)
 	_bind("slot_3", KEY_3)
 	_bind("throw_grenade", KEY_G)
+	_bind("bandage", KEY_B)
+	_bind("melee", KEY_F)
+	_bind("xray_toggle", KEY_X)
+	_bind("slot_4", KEY_4)
+	_bind("slot_5", KEY_5)
 	_bind_mouse("fire", MOUSE_BUTTON_LEFT)
 
 func _bind(action: String, key: Key) -> void:
