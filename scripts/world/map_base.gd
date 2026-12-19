@@ -1,5 +1,7 @@
 class_name MapBase
 extends Node3D
+
+const BREAKABLE_GLASS = preload("res://scripts/world/breakable_glass.gd")
 ## Base for procedural maps: geometry helpers, props, lighting, environment, navigation.
 
 var geo: NavigationRegion3D
@@ -245,6 +247,28 @@ func _bm(sz: Vector3) -> BoxMesh:
 
 
 func barrel(pos: Vector3, color: Color = Color(0.2, 0.35, 0.55)) -> void:
+	var model_path := "res://assets/models/polyhaven/barrel_02/model.glb"
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/polyhaven/barrel_02/model.gltf"
+	if ResourceLoader.exists(model_path):
+		var packed := load(model_path) as PackedScene
+		if packed:
+			var body := StaticBody3D.new()
+			body.collision_layer = 1
+			body.collision_mask = 0
+			body.set_meta("surface", "plastic")
+			body.position = pos + Vector3(0, 0.45, 0)
+			var collision := CollisionShape3D.new()
+			var shape := CylinderShape3D.new()
+			shape.radius = 0.3
+			shape.height = 0.9
+			collision.shape = shape
+			body.add_child(collision)
+			var model := packed.instantiate() as Node3D
+			if model:
+				body.add_child(model)
+				geo.add_child(body)
+				return
 	var body := solid_cyl(pos + Vector3(0, 0.45, 0), 0.3, 0.9, Gfx.pbr("barrel", 0.5, color, 0.7, 0.9), "metal", 20)
 	for y in [-0.28, 0.0, 0.28]:
 		var cm := CylinderMesh.new()
@@ -253,6 +277,15 @@ func barrel(pos: Vector3, color: Color = Color(0.2, 0.35, 0.55)) -> void:
 		cm.height = 0.04
 		cm.radial_segments = 20
 		deco(body, cm, Gfx.flat(color * 0.6, 0.8, 0.4), Vector3(0, y, 0))
+
+
+func glass_panel(pos: Vector3, size: Vector2, rot_deg: Vector3 = Vector3.ZERO) -> StaticBody3D:
+	var panel = BREAKABLE_GLASS.new()
+	panel.setup(size)
+	panel.position = pos
+	panel.rotation_degrees = rot_deg
+	geo.add_child(panel)
+	return panel
 
 
 func container(pos: Vector3, rot_y: float = 0.0, color: Color = Color(0.7, 0.25, 0.15), stack: int = 1) -> void:
@@ -608,8 +641,8 @@ func add_sky_env(top: Color, horizon: Color, ground_c: Color, sun_energy: float,
 	fill.light_color = Color(0.85, 0.9, 1.0)
 	fill.shadow_enabled = false
 	add_child(fill)
-	# Reflection probes are only reliable in the Forward+ renderer and only help outdoors.
-	if outdoors and RenderingServer.get_current_rendering_method() == "forward_plus":
+	# Capture indoor and outdoor geometry once so metal viewmodels have a stable environment to reflect.
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		_add_probe()
 
 
@@ -618,7 +651,7 @@ func _add_probe() -> void:
 	probe.size = Vector3(map_size.x, 14, map_size.y)
 	probe.position = Vector3(0, 5, 0)
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.interior = false
+	probe.interior = not outdoors
 	probe.box_projection = true
 	probe.intensity = 1.0
 	add_child(probe)
