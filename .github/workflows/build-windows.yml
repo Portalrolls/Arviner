@@ -14,10 +14,10 @@ jobs:
       - name: Download Godot
         shell: pwsh
         run: |
-          $url = "https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_win64_console.exe.zip"
+          $url = "https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_win64.exe.zip"
           Invoke-WebRequest $url -OutFile godot.zip
           Expand-Archive godot.zip -DestinationPath godot
-          $exe = Get-ChildItem godot -Filter "Godot_v4.5-stable_win64_console.exe" -Recurse | Select-Object -First 1
+          $exe = Get-ChildItem godot -Filter "Godot_v4.5-stable_win64.exe" -Recurse | Select-Object -First 1
           if (-not $exe) { throw "Godot executable was not found in the release archive." }
           Write-Host "Using original executable name: $($exe.FullName)"
           echo "GODOT_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
@@ -36,7 +36,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build | Out-Null
-          & $env:GODOT_EXE --headless --path . --verbose --export-release "Windows Desktop" build/Arviner-BODYCAM.exe
+          & $env:GODOT_EXE --headless --path . --editor --quit
+          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe
           if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Export did not create build/Arviner-BODYCAM.exe." }
           $size = (Get-Item "build/Arviner-BODYCAM.exe").Length
           if ($size -lt 1000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
