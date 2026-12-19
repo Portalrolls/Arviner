@@ -7,8 +7,9 @@ config/features=PackedStringArray("4.5", "Forward Plus")
 config/description="A grounded first-person body-camera shooter prototype."
 
 [autoload]
-InputSetup="*res://scripts/input_setup.gd"
-SessionState="*res://scripts/session_state.gd"
+InputSetup="*res://scripts/core/input_setup.gd"
+SessionState="*res://scripts/core/session_state.gd"
+Sfx="*res://scripts/core/sfx.gd"
 
 [display]
 window/size/viewport_width=1920
@@ -20,5 +21,7 @@ window/stretch/mode="canvas_items"
 [rendering]
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/use_debanding=true
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.025, 0.03, 0.035, 1)

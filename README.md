@@ -1,41 +1,21 @@
-# ARVINER — BODYCAM
+# ARVINER // BODYCAM
 
-A first-person body-camera tactical shooter prototype built with Godot 4.5.
+Тактический шутер от первого лица в стиле bodycam на Godot 4.5. Единственный вид - от первого лица.
 
-## Current prototype
+## Что внутри
+- Лобби с 3D-сценой: оператор на поворотном столе, выбор оружия, 4 карты с миникартами, режимы (Training Rig, 1v1, TDM), сложность, число ботов, чувствительность, FOV, громкость. Мультиплеер помечен как SOON.
+- Карты: Training Rig (полигон), Warehouse, Urban Block (дождь), Industrial Yard (закат). У каждой своя навигация для ботов, свет, туман, пыль, пар, мигающие лампы и микро-анимации.
+- Оружие: карабин, пистолет, дробовик, нож, кулаки, гранаты. Анимации перезарядки, затвора, осмотра, удара, броска. Гильзы, дульная вспышка, трассеры, декали, отражения на металле.
+- Медицина: 3 бандажа на каждую зону (голова, торс, руки, ноги), радиальное колесо (удерживать B), разные анимации, кровотечения, хромота, тряска руки, головокружение.
+- X-ray: при попадании в бота видны скелет и подсвеченная кость, у игрока - рентген руки и панель скелета.
+- Боты: зрение, слух, навмеш, очереди с ошибкой прицеливания по сложности.
+- Dev-панель на F2: спавн врагов/союзников/манекенов, раны по зонам, бессмертие, бесконечные патроны и бинты, slow-mo, X-ray, FPS.
 
-- First-person movement, sprinting, mouse look and camera bob.
-- Body-camera post-processing: lens distortion, chromatic aberration, vignette and sensor noise.
-- Three weapon slots: carbine, service pistol and breach shotgun.
-- Separate ammo pools per weapon, reload timing, weapon inspection, recoil and muzzle flash.
-- Health, damage feedback, grenade inventory and throwable timed grenades with area damage.
-- Damageable range targets and hostile units that can damage the player.
-- Procedurally assembled urban training range with cover, concrete-like surfaces, noise-based ground material and mixed lighting.
-- Tactical HUD with health, ammo, grenade count, status and active weapon slot.
-- Windows x86_64 build through GitHub Actions.
+## Управление
+WASD - движение, Shift - бег, Ctrl - присесть, Space - прыжок, Q/E - наклон, ЛКМ - огонь, ПКМ - прицел, R - перезарядка, V - осмотр, 1-5 - оружие, G - граната, F - удар ножом, B (удерживать) - медицина, X - режим огня, Tab - счёт, F2 - dev-панель, F3 - X-ray, Esc - пауза.
 
-## Controls
+## Честно о материалах
+Модели процедурные (собираются кодом), звуки синтезируются (`tools/gen_audio.py`), текстуры генерируются (`tools/gen_textures.py`). Это не сканы и не студийные ассеты. SSR, SSAO, объёмный туман и glow работают в Forward+ (Windows-сборка); в режиме совместимости они отключаются.
 
-| Input | Action |
-|---|---|
-| WASD | Move |
-| Shift | Sprint |
-| Mouse | Look |
-| Left mouse | Fire |
-| R | Reload |
-| V | Inspect weapon |
-| 1 / 2 / 3 | Select weapon slot |
-| G | Throw grenade |
-| Esc | Release mouse |
-
-## Build
-
-Open the project in Godot 4.5 or download the Windows executable from the latest successful Build Windows workflow artifact:
-
-https://github.com/Portalrolls/Arviner/actions
-
-The workflow validates the project, exports Arviner-BODYCAM.exe, and uploads it as Arviner-BODYCAM-Windows.
-
-## Development status
-
-This is an actively developed prototype, not a finished photorealistic commercial game. Current weapon meshes and map props are procedural blockout assets; the combat loop and animation hooks are being established before replacing them with detailed authored models, material maps, sound design, character rigs and finished levels.
+## Сборка
+GitHub Actions (`Build Windows`) импортирует проект, проверяет и экспортирует `Arviner-BODYCAM.exe`. Локально: Godot 4.5, открыть проект и запустить `scenes/main.tscn`.
