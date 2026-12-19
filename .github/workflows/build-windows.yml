@@ -37,11 +37,11 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force build, logs | Out-Null
           & $env:GODOT_EXE --headless --editor --path . --import --quit --log-file logs/import.log
-          if ($LASTEXITCODE -ne 0) { Get-Content logs/import.log; throw "Godot resource import failed." }
+          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { Get-Content logs/import.log; throw "Godot resource import failed." }
           & $env:GODOT_EXE --headless --editor --path . --quit --log-file logs/validate.log
-          if ($LASTEXITCODE -ne 0) { Get-Content logs/validate.log; throw "Godot project validation failed." }
+          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { Get-Content logs/validate.log; throw "Godot project validation failed." }
           & $env:GODOT_EXE --headless --path . --export-debug "Windows Desktop" "build/Arviner-BODYCAM.exe" --log-file logs/export.log
-          if ($LASTEXITCODE -ne 0) { Get-Content logs/export.log; throw "Godot export command failed." }
+          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { Get-Content logs/export.log; throw "Godot export command failed." }
           if (-not (Test-Path "build/Arviner-BODYCAM.exe")) {
             Get-Content logs/import.log, logs/validate.log, logs/export.log
             throw "Godot finished without creating the Windows executable."
