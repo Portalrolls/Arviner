@@ -35,8 +35,7 @@ func _bone(a: Vector3, b: Vector3, radius: float, material: Material) -> void:
 	cylinder.height = a.distance_to(b)
 	mesh.mesh = cylinder
 	mesh.position = (a + b) * 0.5
-	mesh.look_at_from_position(mesh.position, b, Vector3.UP)
-	mesh.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	mesh.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
 	mesh.material_override = material
 	add_child(mesh)
 
