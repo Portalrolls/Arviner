@@ -107,8 +107,9 @@ func _play_recoil() -> void:
 	_busy_tween = create_tween()
 	_busy_tween.tween_property(weapon_root, "position", Vector3(0, -0.035, 0.11), 0.045)
 	_busy_tween.tween_property(weapon_root, "position", Vector3.ZERO, 0.16)
-	_busy_tween.parallel().tween_property(slide, "position:z", slide.position.z + 0.035, 0.045)
-	_busy_tween.tween_property(slide, "position:z", 0.0, 0.09)
+	var slide_rest_z := slide.position.z
+	_busy_tween.parallel().tween_property(slide, "position:z", slide_rest_z + 0.035, 0.045)
+	_busy_tween.tween_property(slide, "position:z", slide_rest_z, 0.09)
 
 func reload() -> void:
 	if is_reloading or is_inspecting or ammo >= int(WEAPONS[slot].capacity) or reserve_ammo <= 0:
