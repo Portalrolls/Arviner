@@ -43,3 +43,5 @@ GitHub Actions (`Build Windows`) импортирует проект, прове
 
 Run `python tools/fetch_assets.py` before opening the project to fetch the pinned CC0 Poly Haven PBR materials and 3D models. The Windows build workflow does this automatically, verifies downloads against the API hashes, imports the GLTF assets, and records the model hierarchy for integration. See [ASSET_CREDITS.md](ASSET_CREDITS.md) for sources and licenses. The lobby includes the required Poly Haven credit.
 
+
+The visual direction is intentionally restrained and follows the anti-slop rules in [ART_DIRECTION.md](ART_DIRECTION.md).

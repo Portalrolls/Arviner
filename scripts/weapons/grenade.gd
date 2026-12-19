@@ -77,6 +77,14 @@ func _add_fallback_visual() -> void:
 	add_child(cap)
 
 
+func _on_body_entered(_body: Node3D) -> void:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and loop.root:
+		var sfx_node := loop.root.get_node_or_null("Sfx")
+		if sfx_node:
+			sfx_node.call("play_at", "impact_metal", global_position, -7.0, 0.2, 12.0, 2.0)
+
+
 func _physics_process(delta: float) -> void:
 	fuse -= delta
 	if fuse <= 0.0:

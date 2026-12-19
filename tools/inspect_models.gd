@@ -48,6 +48,11 @@ func _initialize() -> void:
 	var grenade_path := "res://assets/models/polyhaven/stick_grenade/model.gltf"
 	if not ResourceLoader.exists(grenade_path) or not (load(grenade_path) is PackedScene):
 		push_error("[MODEL_INSPECT] stick grenade model did not import")
+	var grenade_instance = preload("res://scripts/weapons/grenade.gd").new()
+	root.add_child(grenade_instance)
+	if grenade_instance.get_node_or_null("PolyHavenStickGrenade") == null:
+		push_error("[MODEL_INSPECT] grenade gameplay visual did not instantiate")
+	grenade_instance.free()
 
 	# Exercise the imported barrel model through the same map helper used by gameplay.
 	var map := MapBase.new()
