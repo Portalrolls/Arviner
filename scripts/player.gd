@@ -11,6 +11,12 @@ var health := 100.0
 var pitch := 0.0
 var bob_time := 0.0
 var grenade_count := 3
+var bandages := 3
+var bleeding := false
+var bleed_clock := 0.0
+var bleed_rate := 1.4
+var injured_zone := "TORSO"
+var xray_debug := false
 var head: Node3D
 var camera: Camera3D
 var weapon: Variant
@@ -48,6 +54,8 @@ func _ready() -> void:
 	weapon.weapon_changed.connect(hud.set_weapon)
 	hud.set_health(health, max_health)
 	hud.set_grenades(grenade_count)
+	hud.set_bandages(bandages)
+	hud.set_bleeding(false, injured_zone)
 
 func _process(_delta: float) -> void:
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed("fire") and weapon.is_automatic():
@@ -74,38 +82,95 @@ func _unhandled_input(event: InputEvent) -> void:
 		weapon.select_slot(1)
 	if event.is_action_pressed("slot_3"):
 		weapon.select_slot(2)
+	if event.is_action_pressed("slot_4"):
+		weapon.select_slot(3)
+	if event.is_action_pressed("slot_5"):
+		weapon.select_slot(4)
 	if event.is_action_pressed("throw_grenade"):
 		throw_grenade()
+	if event.is_action_pressed("bandage"):
+		apply_bandage()
+	if event.is_action_pressed("melee"):
+		weapon.select_slot(4)
+		weapon.fire()
+	if event.is_action_pressed("xray_toggle"):
+		xray_debug = not xray_debug
+		for target in get_tree().get_nodes_in_group("damageable"):
+			var rig = target.get_node_or_null("XRayRig")
+			if rig:
+				rig.reveal(4.0 if xray_debug else 0.05)
+		hud.set_status("X-RAY DEBUG" if xray_debug else "X-RAY OFF")
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	else:
-		velocity.y = minf(velocity.y, 0.0)
+	if bleeding:
+		bleed_clock += delta
+		if bleed_clock >= 1.0:
+			bleed_clock = 0.0
+			health = maxf(0.0, health - bleed_rate)
+			hud.set_health(health, max_health)
+			if health <= 0.0:
+				_die()
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var sprinting := Input.is_action_pressed("sprint")
+	var sprinting := Input.is_action_pressed("sprint") and input_dir.length() > 0.1
 	var target_speed := sprint_speed if sprinting else walk_speed
 	var target_velocity := direction * target_speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	else:
+		velocity.y = minf(velocity.y, 0.0)
 	move_and_slide()
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	if is_on_floor() and horizontal_speed > 0.15:
-		bob_time += delta * (10.0 if sprinting else 7.0)
-		head.position.y = 1.58 + sin(bob_time) * (0.014 if sprinting else 0.007)
+		bob_time += delta * (13.0 if sprinting else 8.0)
+		var amplitude := 0.022 if sprinting else 0.010
+		head.position.y = 1.58 + sin(bob_time) * amplitude
+		head.rotation.z = lerpf(head.rotation.z, sin(bob_time * 0.5) * (0.012 if sprinting else 0.006), delta * 8.0)
 	else:
 		head.position.y = lerpf(head.position.y, 1.58, delta * 8.0)
+		head.rotation.z = lerpf(head.rotation.z, 0.0, delta * 8.0)
+	if weapon and weapon.has_method("set_motion"):
+		weapon.set_motion(horizontal_speed, sprinting, delta)
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, zone: String = "TORSO") -> void:
+	if health <= 0.0:
+		return
 	health = maxf(0.0, health - amount)
+	injured_zone = zone
+	bleeding = true
+	bleed_rate = 1.4 if zone == "ARM" or zone == "LEG" else 2.0
 	hud.set_health(health, max_health)
+	hud.set_bleeding(true, injured_zone)
 	hud.flash_damage()
 	if health <= 0.0:
-		weapon.weapon_event.emit("INCAPACITATED")
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		set_physics_process(false)
-		set_process(false)
+		_die()
+
+func _die() -> void:
+	health = 0.0
+	hud.set_health(health, max_health)
+	weapon.weapon_event.emit("INCAPACITATED")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	set_physics_process(false)
+	set_process(false)
+
+func apply_bandage() -> void:
+	if bandages <= 0:
+		weapon.weapon_event.emit("NO BANDAGES")
+		return
+	if not bleeding and health >= max_health:
+		weapon.weapon_event.emit("NO TREATMENT NEEDED")
+		return
+	bandages -= 1
+	bleeding = false
+	bleed_clock = 0.0
+	health = minf(max_health, health + 24.0)
+	hud.set_health(health, max_health)
+	hud.set_bandages(bandages)
+	hud.set_bleeding(false, injured_zone)
+	weapon.play_medical_animation()
+	weapon.weapon_event.emit("WOUND DRESSED  /  " + injured_zone)
 
 func throw_grenade() -> void:
 	if grenade_count <= 0:
