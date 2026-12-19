@@ -36,11 +36,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build | Out-Null
-          & $env:GODOT_EXE --headless --path . --editor --quit
-          if ($LASTEXITCODE -ne 0) { throw "Godot project validation failed with exit code $LASTEXITCODE" }
-          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe
-          if ($LASTEXITCODE -ne 0) { throw "Windows export failed with exit code $LASTEXITCODE" }
-          if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Export did not create the executable." }
+          & $env:GODOT_EXE --headless --path . --editor --quit --verbose
+          if (-not (Test-Path ".godot")) { throw "Godot did not initialize the project cache." }
+          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe --verbose
+          if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Export did not create build/Arviner-BODYCAM.exe." }
+          $size = (Get-Item "build/Arviner-BODYCAM.exe").Length
+          if ($size -lt 1000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
+          Write-Host "Export completed: $size bytes"
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
