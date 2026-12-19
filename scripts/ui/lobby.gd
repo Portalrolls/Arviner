@@ -10,10 +10,13 @@ const MAP_INFO := {
 		"rects": [Rect2(0.04, 0.05, 0.28, 0.28), Rect2(0.68, 0.05, 0.28, 0.25), Rect2(0.04, 0.67, 0.26, 0.28), Rect2(0.7, 0.67, 0.26, 0.28), Rect2(0.04, 0.42, 0.18, 0.16), Rect2(0.78, 0.42, 0.18, 0.16)]},
 	"INDUSTRIAL YARD": {"tag": "OUTDOOR  //  SUNSET", "desc": "Container maze, tanks, a crane and steam under a low sun.", "col": Color(0.4, 0.27, 0.18),
 		"rects": [Rect2(0.08, 0.1, 0.12, 0.1), Rect2(0.28, 0.1, 0.1, 0.12), Rect2(0.62, 0.1, 0.12, 0.1), Rect2(0.8, 0.2, 0.1, 0.12), Rect2(0.08, 0.7, 0.12, 0.1), Rect2(0.3, 0.8, 0.1, 0.1), Rect2(0.62, 0.78, 0.12, 0.1), Rect2(0.8, 0.66, 0.1, 0.12), Rect2(0.42, 0.4, 0.14, 0.2), Rect2(0.2, 0.42, 0.1, 0.1)]},
+	"VALLEY OUTPOST": {"tag": "OUTDOOR  //  DAYLIGHT", "desc": "Pine valley with cabins, a watch tower, trenches and long sightlines. Bomb sites A and B.", "col": Color(0.22, 0.34, 0.2),
+		"rects": [Rect2(0.1, 0.1, 0.16, 0.14), Rect2(0.7, 0.55, 0.16, 0.14), Rect2(0.45, 0.06, 0.08, 0.1), Rect2(0.12, 0.7, 0.2, 0.05), Rect2(0.62, 0.8, 0.22, 0.05), Rect2(0.3, 0.4, 0.4, 0.04)]},
 }
 const MODE_INFO := {
 	"TRAINING RIG": "Free practice. Dummies, moving targets, dev panel (F2), no limits.",
 	"1V1 DUEL": "You against a single bot. First to 10 eliminations.",
+	"BOMB DEFUSAL": "Attackers plant the C4 on site A or B, defenders stop them. Hold C to plant or defuse. First to the round limit wins.",
 	"TEAM DEATHMATCH": "Blue against Red with bots on both sides. First team to the score limit wins.",
 }
 
@@ -32,6 +35,19 @@ var bots_label: Label
 var diff_label: Label
 var drag := false
 var yaw_vel := 0.0
+var side_btn: Button
+var rounds_label: Label
+var credits_label: Label
+var armory_panel: PanelContainer
+var online_panel: PanelContainer
+var shop_cat := "PRIMARY"
+var shop_list: VBoxContainer
+var shop_title: Label
+var net_status: Label
+var f_addr: LineEdit
+var f_port: LineEdit
+var f_pass: LineEdit
+var f_name: LineEdit
 
 
 func _ready() -> void:
@@ -291,10 +307,36 @@ func _build_ui() -> void:
 		b.mouse_entered.connect(func(): Sfx.play_ui("ui_hover", -10.0))
 		v.add_child(b)
 		mode_btns.append(b)
+	var hbx := HBoxContainer.new()
+	var arm := Button.new()
+	arm.text = "ARMORY"
+	arm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arm.pressed.connect(func(): _toggle_panel(armory_panel))
+	hbx.add_child(arm)
 	var mp := Button.new()
-	mp.text = "MULTIPLAYER  //  SOON"
-	mp.disabled = true
-	v.add_child(mp)
+	mp.text = "MULTIPLAYER"
+	mp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mp.pressed.connect(func(): _toggle_panel(online_panel))
+	hbx.add_child(mp)
+	v.add_child(hbx)
+	var hs := HBoxContainer.new()
+	hs.add_child(_label("BOMB MODE:  "))
+	side_btn = Button.new()
+	side_btn.pressed.connect(func():
+		SessionState.player_side = "DEFEND" if SessionState.player_side == "ATTACK" else "ATTACK"
+		_refresh())
+	hs.add_child(side_btn)
+	var rm := Button.new()
+	rm.text = "-"
+	rm.pressed.connect(func(): SessionState.rounds_to_win = maxi(1, SessionState.rounds_to_win - 1); _refresh())
+	var rp := Button.new()
+	rp.text = "+"
+	rp.pressed.connect(func(): SessionState.rounds_to_win = mini(10, SessionState.rounds_to_win + 1); _refresh())
+	rounds_label = Label.new()
+	hs.add_child(rm)
+	hs.add_child(rounds_label)
+	hs.add_child(rp)
+	v.add_child(hs)
 	mode_desc = Label.new()
 	mode_desc.text = MODE_INFO[SessionState.selected_mode]
 	mode_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -415,6 +457,14 @@ func _build_ui() -> void:
 	quit.offset_bottom = 156.0
 	quit.pressed.connect(func(): get_tree().quit())
 	ui.add_child(quit)
+	credits_label = Label.new()
+	credits_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	credits_label.offset_left = -340.0
+	credits_label.offset_top = 166.0
+	credits_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
+	ui.add_child(credits_label)
+	_build_armory()
+	_build_online()
 	_refresh()
 
 
@@ -449,6 +499,9 @@ func _refresh() -> void:
 	bots_label.text = str(SessionState.bots_per_team)
 	diff_label.text = SessionState.DIFFICULTIES[SessionState.difficulty]
 	wpn_label.text = WeaponDefs.DEFS[wpn_idx].name
+	side_btn.text = SessionState.player_side
+	rounds_label.text = "  ROUNDS %d  " % SessionState.rounds_to_win
+	credits_label.text = "CREDITS  %d" % SessionState.credits
 
 
 func _select_map(n: String) -> void:
@@ -485,3 +538,240 @@ func _process(delta: float) -> void:
 	cam.position.x = sin(t * 0.25) * 0.25
 	cam.position.y = 1.35 + sin(t * 0.18) * 0.05
 	cam.look_at(Vector3(0, 1.0, 0))
+
+
+# ------------------------------------------------------------------ armory
+func _panel(w: float, h: float) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.set_anchors_preset(Control.PRESET_CENTER)
+	pc.custom_minimum_size = Vector2(w, h)
+	pc.offset_left = -w * 0.5 + 220.0
+	pc.offset_right = w * 0.5 + 220.0
+	pc.offset_top = -h * 0.5 - 40.0
+	pc.offset_bottom = h * 0.5 - 40.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.025, 0.03, 0.94)
+	sb.border_color = Color(1.0, 0.8, 0.25, 0.8)
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(18)
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.visible = false
+	ui.add_child(pc)
+	return pc
+
+
+func _toggle_panel(p: Control) -> void:
+	var was := p.visible
+	armory_panel.visible = false
+	online_panel.visible = false
+	p.visible = not was
+	Sfx.play_ui("ui_click")
+	if p == armory_panel and p.visible:
+		_rebuild_shop()
+
+
+func _build_armory() -> void:
+	armory_panel = _panel(640.0, 520.0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	armory_panel.add_child(v)
+	shop_title = Label.new()
+	shop_title.add_theme_font_size_override("font_size", 26)
+	v.add_child(shop_title)
+	var tabs := HBoxContainer.new()
+	for c in ["PRIMARY", "SIDEARM", "MELEE", "GEAR"]:
+		var b := Button.new()
+		b.text = c
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func(): shop_cat = c; _rebuild_shop())
+		tabs.add_child(b)
+	v.add_child(tabs)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(600, 380)
+	shop_list = VBoxContainer.new()
+	shop_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_list.add_theme_constant_override("separation", 6)
+	sc.add_child(shop_list)
+	v.add_child(sc)
+
+
+func _rebuild_shop() -> void:
+	shop_title.text = "ARMORY   //   CREDITS %d" % SessionState.credits
+	for c in shop_list.get_children():
+		c.queue_free()
+	for it in Shop.in_category(shop_cat):
+		var row := PanelContainer.new()
+		var rsb := StyleBoxFlat.new()
+		rsb.bg_color = Color(0.07, 0.08, 0.09, 0.9)
+		rsb.border_color = Color(1, 1, 1, 0.12)
+		rsb.set_border_width_all(1)
+		rsb.set_content_margin_all(10)
+		row.add_theme_stylebox_override("panel", rsb)
+		var h := HBoxContainer.new()
+		row.add_child(h)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nm := Label.new()
+		nm.text = it.name
+		nm.add_theme_font_size_override("font_size", 18)
+		info.add_child(nm)
+		var ds := Label.new()
+		ds.text = it.desc + _stat_line(it)
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.custom_minimum_size = Vector2(400, 0)
+		ds.modulate = Color(1, 1, 1, 0.65)
+		info.add_child(ds)
+		h.add_child(info)
+		var owned: bool = SessionState.owned.has(it.id) or it.price == 0
+		var is_gear: bool = it.cat == "GEAR"
+		var equipped: bool = SessionState.gear.has(it.id) if is_gear else SessionState.loadout.get(it.cat, "") == it.id
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(140, 44)
+		if not owned:
+			b.text = "BUY  %d" % it.price
+			b.disabled = SessionState.credits < it.price
+			b.pressed.connect(func(): _buy(it))
+		elif is_gear:
+			b.text = "REMOVE" if equipped else "EQUIP"
+			b.pressed.connect(func(): _equip(it))
+		else:
+			b.text = "EQUIPPED" if equipped else "EQUIP"
+			b.disabled = equipped
+			b.pressed.connect(func(): _equip(it))
+		h.add_child(b)
+		var pv := Button.new()
+		pv.text = "VIEW"
+		pv.disabled = is_gear
+		pv.pressed.connect(func(): _preview(it))
+		h.add_child(pv)
+		shop_list.add_child(row)
+
+
+func _stat_line(it: Dictionary) -> String:
+	var base: Dictionary = {}
+	for d in (WeaponDefs._base if not WeaponDefs._base.is_empty() else WeaponDefs.DEFS):
+		if d.id == it.get("base", ""):
+			base = d
+	if base.is_empty():
+		return ""
+	var st: Dictionary = it.get("stats", {})
+	var dmg: float = st.get("damage", base.get("damage", 0))
+	var rng: float = st.get("range", base.get("range", 0))
+	var iv: float = st.get("interval", base.get("interval", 0.1))
+	if base.get("type", "gun") == "melee":
+		return "\nDAMAGE %d   BACKSTAB %d   RATE %.1f/s" % [dmg, st.get("back_damage", base.get("back_damage", 0)), 1.0 / iv]
+	return "\nDAMAGE %d   MAG %d   RATE %d RPM   RANGE %dm" % [dmg, st.get("mag", base.mag), int(60.0 / iv), rng]
+
+
+func _buy(it: Dictionary) -> void:
+	if SessionState.credits < it.price:
+		return
+	SessionState.credits -= it.price
+	SessionState.owned.append(it.id)
+	SessionState.save_profile()
+	Sfx.play_ui("draw", -4.0)
+	_equip(it)
+
+
+func _equip(it: Dictionary) -> void:
+	if it.cat == "GEAR":
+		if SessionState.gear.has(it.id):
+			SessionState.gear.erase(it.id)
+		else:
+			SessionState.gear.append(it.id)
+	else:
+		SessionState.loadout[it.cat] = it.id
+		_preview(it)
+	SessionState.save_profile()
+	Sfx.play_ui("ui_click")
+	_rebuild_shop()
+	_refresh()
+
+
+func _preview(it: Dictionary) -> void:
+	if it.has("base"):
+		human.equip(it.base, it.get("variant", ""))
+		Sfx.play_ui("draw", -8.0)
+
+
+# ------------------------------------------------------------------ multiplayer room
+func _build_online() -> void:
+	online_panel = _panel(520.0, 470.0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	online_panel.add_child(v)
+	var t := Label.new()
+	t.text = "MULTIPLAYER  //  ONLINE TEAM DEATHMATCH"
+	t.add_theme_font_size_override("font_size", 22)
+	v.add_child(t)
+	var note := Label.new()
+	note.text = "Encrypted, server-authoritative. The host also plays. Standard-issue weapons online. Friends join by the host IP address and port."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.modulate = Color(1, 1, 1, 0.6)
+	v.add_child(note)
+	v.add_child(_label("CALLSIGN"))
+	f_name = LineEdit.new()
+	f_name.text = SessionState.player_name
+	v.add_child(f_name)
+	v.add_child(_label("ROOM PASSWORD (OPTIONAL)"))
+	f_pass = LineEdit.new()
+	f_pass.secret = true
+	v.add_child(f_pass)
+	v.add_child(_label("PORT"))
+	f_port = LineEdit.new()
+	f_port.text = "27015"
+	v.add_child(f_port)
+	var hb := Button.new()
+	hb.text = "CREATE ROOM  (HOST ON SELECTED MAP)"
+	hb.pressed.connect(_do_host)
+	v.add_child(hb)
+	v.add_child(HSeparator.new())
+	v.add_child(_label("HOST ADDRESS"))
+	f_addr = LineEdit.new()
+	f_addr.placeholder_text = "192.168.0.10  or  host.example.com"
+	v.add_child(f_addr)
+	var jb := Button.new()
+	jb.text = "JOIN ROOM"
+	jb.pressed.connect(_do_join)
+	v.add_child(jb)
+	net_status = Label.new()
+	net_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
+	v.add_child(net_status)
+	Net.status.connect(func(s): net_status.text = s)
+	Net.accepted.connect(_on_net_accepted)
+
+
+func _port() -> int:
+	return clampi(int(f_port.text), 1024, 65535)
+
+
+func _apply_name() -> void:
+	SessionState.player_name = Net._clean_name(f_name.text)
+	SessionState.save_profile()
+
+
+func _do_host() -> void:
+	_apply_name()
+	var err := Net.host(_port(), SessionState.player_name, f_pass.text, SessionState.selected_map if SessionState.selected_map != "TRAINING RIG" else "VALLEY OUTPOST")
+	if err != OK:
+		net_status.text = "CANNOT HOST (error %d). Port in use?" % err
+		return
+	SessionState.selected_map = Net.room.map
+	SessionState.selected_mode = "ONLINE TDM"
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+func _do_join() -> void:
+	_apply_name()
+	if f_addr.text.strip_edges() == "":
+		net_status.text = "ENTER THE HOST ADDRESS"
+		return
+	var err := Net.join(f_addr.text.strip_edges(), _port(), SessionState.player_name, f_pass.text)
+	if err != OK:
+		net_status.text = "CANNOT CONNECT (error %d)" % err
+
+
+func _on_net_accepted() -> void:
+	SessionState.selected_map = Net.room.map
+	SessionState.selected_mode = "ONLINE TDM"
+	get_tree().change_scene_to_file("res://scenes/game.tscn")

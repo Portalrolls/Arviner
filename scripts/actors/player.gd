@@ -60,6 +60,12 @@ var infinite_bandages := false
 var armor_mult := 1.0
 var bandage_base := 3
 var carrying_bomb := false
+var sneak_t := 0.0
+var stealth := 1.0          # multiplier on how far bots can see this player
+var interacting := false    # holding plant/defuse
+var mantling := false
+var _auto_sprint := false
+var _w_tap := -10.0
 var head_y_stand := 1.62
 var head_y_crouch := 1.02
 var has_xray_hud := true
@@ -114,7 +120,7 @@ func _tilt_view(down: bool) -> void:
 
 
 func input_blocked() -> bool:
-	return paused_input or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or wheel_open or busy_heal
+	return paused_input or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or wheel_open or busy_heal or interacting or mantling
 
 
 func sprint_blocked() -> bool:
@@ -333,7 +339,7 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 	# viewmodel state
 	vm.aim_t = ads_t
-	vm.sprint_t = sprint_t
+	vm.sprint_t = maxf(sprint_t, 0.85 if interacting else 0.0)
 	vm.crouch_t = crouch_t
 	vm.move_speed = speed_h if is_on_floor() else 0.0
 	vm.move_phase = _phase
@@ -395,11 +401,13 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	rotation.y = yaw
+	if mantling:
+		return
 	var blocked := paused_input or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	var in_dir := Vector2.ZERO
 	if not blocked:
 		in_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var want_crouch := Input.is_action_pressed("crouch") and not blocked
+	var want_crouch := (Input.is_action_pressed("crouch") and not blocked) or interacting
 	if not want_crouch and crouch_t > 0.0 and _ceiling_blocked():
 		want_crouch = true
 	crouch_t = move_toward(crouch_t, 1.0 if want_crouch else 0.0, delta * 6.0)
@@ -407,13 +415,24 @@ func _physics_process(delta: float) -> void:
 	cap.height = lerpf(1.8, 1.2, crouch_t)
 	col.position.y = cap.height * 0.5
 	var want_ads := Input.is_action_pressed("aim") and not blocked and not busy_heal and not ws.busy and not wheel_open
-	var want_sprint := Input.is_action_pressed("sprint") and in_dir.y < -0.3 and not want_ads and not want_crouch and not blocked and hp > 8.0 and is_on_floor()
+	if Input.is_action_just_pressed("move_forward") and not blocked:
+		var nowt := Time.get_ticks_msec() * 0.001
+		if nowt - _w_tap < 0.28:
+			_auto_sprint = true
+		_w_tap = nowt
+	if in_dir.y > -0.3:
+		_auto_sprint = false
+	var want_sneak := Input.is_action_pressed("sneak") and not blocked and not busy_heal
+	sneak_t = move_toward(sneak_t, 1.0 if want_sneak else 0.0, delta * 5.0)
+	stealth = 1.0 - 0.55 * sneak_t - 0.3 * crouch_t
+	var want_sprint := (Input.is_action_pressed("sprint") or _auto_sprint) and not want_sneak and in_dir.y < -0.3 and not want_ads and not want_crouch and not blocked and hp > 8.0 and is_on_floor()
 	if ws.reloading and ws.def.get("shell_reload", false) == false:
 		want_sprint = false
 	sprint_t = move_toward(sprint_t, 1.0 if want_sprint else 0.0, delta * 4.0)
 	ads_t = move_toward(ads_t, 1.0 if want_ads and sprint_t < 0.2 else 0.0, delta * (7.0 if ws.def.get("id", "") != "shotgun" else 5.0))
 	var speed := lerpf(WALK, SPRINT, sprint_t)
 	speed = lerpf(speed, CROUCH_SPEED, crouch_t)
+	speed = lerpf(speed, minf(speed, 1.9), sneak_t)
 	speed *= lerpf(1.0, 0.7, ads_t)
 	speed *= 1.0 - 0.28 * _limp
 	speed *= lerpf(1.0, 0.82, clampf(1.0 - hp / 35.0, 0.0, 1.0))
@@ -436,10 +455,14 @@ func _physics_process(delta: float) -> void:
 			if _fall_speed < -13.0:
 				apply_hit("L_LEG", (-_fall_speed - 13.0) * 5.0, global_position, Vector3.DOWN, null, "fall")
 		velocity.y = 0.0
+		if Input.is_action_just_pressed("jump") and not blocked and in_dir.y < -0.2 and _try_mantle():
+			return
 		if Input.is_action_just_pressed("jump") and not blocked and not wheel_open and crouch_t < 0.5 and not busy_heal:
 			velocity.y = 6.6
 	else:
 		velocity.y -= GRAVITY * delta
+		if Input.is_action_pressed("jump") and not blocked and in_dir.y < -0.2 and velocity.y < 3.0 and _try_mantle():
+			return
 	_was_air = not is_on_floor()
 	_fall_speed = velocity.y
 	move_and_slide()
@@ -451,9 +474,9 @@ func _physics_process(delta: float) -> void:
 		var stride := lerpf(2.1, 3.0, sprint_t)
 		if _step_acc > stride * lerpf(1.0, 1.5, crouch_t):
 			_step_acc = 0.0
-			var vol := -10.0 + sprint_t * 5.0 - crouch_t * 7.0
+			var vol := -10.0 + sprint_t * 5.0 - crouch_t * 7.0 - sneak_t * 12.0
 			Sfx.play_ui("step_%d" % (randi() % 4), vol)
-			Combat.noise(get_tree(), global_position, 6.0 + sprint_t * 12.0 - crouch_t * 4.0, self)
+			Combat.noise(get_tree(), global_position, maxf(1.0, 6.0 + sprint_t * 12.0 - crouch_t * 4.0 - sneak_t * 4.5), self)
 	# lean
 	var lean_in := 0.0
 	if not blocked and not wheel_open:
@@ -461,6 +484,55 @@ func _physics_process(delta: float) -> void:
 	if lean_in != 0.0 and _lean_blocked(lean_in):
 		lean_in = 0.0
 	lean_t = move_toward(lean_t, lean_in, delta * 5.0)
+
+
+func _try_mantle() -> bool:
+	if mantling:
+		return false
+	var space := get_world_3d().direct_space_state
+	var fwd := -global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var base := global_position
+	var low := PhysicsRayQueryParameters3D.create(base + Vector3(0, 0.45, 0), base + Vector3(0, 0.45, 0) + fwd * 0.9, 1)
+	var r := space.intersect_ray(low)
+	if r.is_empty():
+		low = PhysicsRayQueryParameters3D.create(base + Vector3(0, 1.1, 0), base + Vector3(0, 1.1, 0) + fwd * 0.9, 1)
+		r = space.intersect_ray(low)
+		if r.is_empty():
+			return false
+	var wall_d: float = base.distance_to(Vector3(r.position.x, base.y, r.position.z))
+	var top_from: Vector3 = base + fwd * (wall_d + 0.4) + Vector3(0, 2.6, 0)
+	var down := PhysicsRayQueryParameters3D.create(top_from, top_from + Vector3.DOWN * 2.8, 1)
+	var d := space.intersect_ray(down)
+	if d.is_empty() or (d.normal as Vector3).y < 0.7:
+		return false
+	var h: float = d.position.y - base.y
+	if h < 0.55 or h > 2.1:
+		return false
+	# headroom above the ledge
+	var up := PhysicsRayQueryParameters3D.create(d.position + Vector3(0, 0.1, 0), d.position + Vector3(0, 1.7, 0), 1)
+	if not space.intersect_ray(up).is_empty():
+		return false
+	mantling = true
+	col.disabled = true
+	velocity = Vector3.ZERO
+	var start := global_position
+	var rise := Vector3(start.x, d.position.y + 0.02, start.z)
+	var end: Vector3 = Vector3(d.position.x, d.position.y + 0.02, d.position.z)
+	var t1 := 0.18 + h * 0.16
+	Sfx.play_ui("step_%d" % (randi() % 4), -3.0)
+	var tw := create_tween()
+	tw.tween_property(self, "global_position", rise, t1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(self, "kick_pitch", kick_pitch + 0.1, t1)
+	tw.tween_property(self, "global_position", end, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		col.disabled = false
+		mantling = false
+		vm.land_kick(0.5)
+		Sfx.play_ui("step_%d" % (randi() % 4), -1.0)
+		velocity = fwd * 1.5)
+	return true
 
 
 func _lean_blocked(dir: float) -> bool:

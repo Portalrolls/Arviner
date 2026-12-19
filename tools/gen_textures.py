@@ -410,8 +410,117 @@ def flash_star():
     print("wrote muzzle_flash")
 
 
+# ---------------------------------------------------------------- v2 materials (higher quality)
+def _voronoi(cells, seed):
+    """Tileable voronoi: returns (distance to nearest, distance to 2nd, cell id value)."""
+    r = np.random.default_rng(seed)
+    pts = r.random((cells, cells, 2))
+    ys, xs = np.mgrid[0:N, 0:N] / N * cells
+    cy = np.floor(ys).astype(int)
+    cx = np.floor(xs).astype(int)
+    d1 = np.full((N, N), 9.0)
+    d2 = np.full((N, N), 9.0)
+    idv = np.zeros((N, N))
+    for oy in (-1, 0, 1):
+        for ox in (-1, 0, 1):
+            gy = (cy + oy) % cells
+            gx = (cx + ox) % cells
+            px = cx + ox + pts[gy, gx, 0]
+            py = cy + oy + pts[gy, gx, 1]
+            d = np.sqrt((xs - px) ** 2 + (ys - py) ** 2)
+            closer = d < d1
+            d2 = np.where(closer, d1, np.minimum(d2, d))
+            idv = np.where(closer, r.random((cells, cells))[gy, gx], idv)
+            d1 = np.where(closer, d, d1)
+    return d1, d2, idv
+
+
+def wood():
+    ys, xs = np.mgrid[0:N, 0:N]
+    plank = 128
+    pid = ys // plank
+    rr = np.random.default_rng(61)
+    tone = rr.random(64)[pid % 64]
+    shift = rr.random(64)[pid % 64]
+    # long straight grain: noise stretched along x, per-plank offset
+    warp = fbm(5, 3, 0.6, 62)
+    y_f = (ys / N * 24 + warp * 2.2 + shift * 9.0)
+    grain = np.sin(y_f * np.pi * 2) * 0.5 + 0.5
+    streak = np.repeat(rr.random((N, 1)), N, axis=1)
+    streak = (streak + np.roll(streak, 1, 0) + np.roll(streak, -1, 0)) / 3
+    fine = fbm(6, 96, 0.55, 63) * 0.5 + streak * 0.5
+    g = grain * 0.35 + fine * 0.65
+    knot_d, _, _ = _voronoi(5, 64)
+    knot = np.clip(1 - knot_d * 6, 0, 1) ** 2 * (rr.random() > -1)
+    gap = ((ys % plank) < 3) | ((ys % plank) > plank - 2)
+    base = np.stack([0.50 + 0.14 * tone, 0.34 + 0.1 * tone, 0.20 + 0.06 * tone], -1)
+    a = base * (0.7 + 0.5 * g[..., None]) * (1 - 0.35 * knot[..., None])
+    a = np.where(gap[..., None], 0.05, a)
+    h = np.where(gap, 0, 0.55 + 0.3 * g - 0.2 * knot)
+    save("wood", a, h, 0.62 + 0.25 * fine, 1.2)
+
+
+def concrete():
+    # fine cement grain, soft tonal drift, pores, form-work lines and stains
+    ys, xs = np.mgrid[0:N, 0:N]
+    drift = fbm(4, 2, 0.5, 1)
+    grain = white(1) * 0.5 + fbm(6, 128, 0.6, 2) * 0.5
+    pores = (fbm(5, 48, 0.7, 3) > 0.8).astype(float)
+    panel = (((xs % 512) < 3) | ((ys % 512) < 3)).astype(float)
+    tie = ((((xs - 128) % 256) ** 2 + ((ys - 128) % 256) ** 2) < 25).astype(float)
+    h = 0.55 + 0.25 * grain + 0.2 * drift - pores * 0.4 - panel * 0.3 - tie * 0.3
+    a = col(drift, (0.42, 0.42, 0.41), (0.58, 0.575, 0.56)) * (0.9 + 0.2 * grain[..., None])
+    a *= (1.0 - 0.22 * np.clip((stains(5) - 0.55) * 3, 0, 1)[..., None] * stains(6)[..., None])
+    a *= (1 - 0.3 * (pores + panel + tie)[..., None].clip(0, 1))
+    save("concrete", a, h, 0.8 + 0.15 * fbm(5, 6, 0.5, 7), 1.0)
+
+
+def plaster():
+    n = fbm(5, 3, 0.5, 181)
+    fine = fbm(6, 128, 0.6, 184) * 0.6 + white(1) * 0.4
+    crack = (np.abs(fbm(6, 5, 0.6, 182) - 0.5) < 0.006).astype(float) * (fbm(4, 2, 0.5, 185) > 0.55)
+    a = col(n, (0.74, 0.72, 0.67), (0.84, 0.82, 0.77)) * (0.94 + 0.08 * fine[..., None])
+    a *= (1 - 0.18 * np.clip((fbm(5, 3, 0.6, 183) - 0.6) * 4, 0, 1)[..., None])
+    a *= (1 - crack[..., None] * 0.4)
+    save("plaster", a, n * 0.2 + fine * 0.2 - crack * 0.3, 0.88, 0.9)
+
+
+def grass():
+    # layered blades: high-frequency streaks over patchy colour variation
+    ys, xs = np.mgrid[0:N, 0:N]
+    patch = fbm(6, 4, 0.6, 191)
+    blade = fbm(5, 220, 0.8, 192)
+    blade2 = fbm(4, 120, 0.7, 194)
+    tuft_d, _, tid = _voronoi(70, 195)
+    tuft = np.clip(1 - tuft_d * 1.4, 0, 1)
+    dry = np.clip((fbm(5, 3, 0.6, 193) - 0.58) * 4, 0, 1)
+    green = col(patch, (0.10, 0.20, 0.05), (0.30, 0.45, 0.12))
+    light = 0.65 + 0.5 * blade[..., None] * 0.6 + 0.45 * tuft[..., None] * (0.5 + 0.5 * tid[..., None])
+    a = green * light * (0.9 + 0.2 * blade2[..., None])
+    a = a * (1 - dry[..., None] * 0.6) + dry[..., None] * np.array([0.42, 0.34, 0.16]) * (0.7 + 0.4 * blade[..., None])
+    save("grass", a, blade * 0.5 + tuft * 0.5, 0.88, 2.0)
+
+
+def sand_gravel():
+    # pebbles: voronoi cells with rounded height, varied stone colours over fine sand
+    d1, d2, idv = _voronoi(46, 201)
+    edge = np.clip((d2 - d1) * 5, 0, 1)
+    dome = np.clip(1 - d1 * 1.5, 0, 1) ** 0.6
+    sand = fbm(6, 64, 0.6, 202) * 0.5 + white(1) * 0.5
+    stone = np.stack([0.38 + 0.25 * idv, 0.35 + 0.2 * idv ** 1.3, 0.30 + 0.16 * idv], -1)
+    sandc = col(sand, (0.45, 0.39, 0.29), (0.6, 0.54, 0.42))
+    m = np.clip(edge * 1.2 + 0.0, 0, 1)[..., None]
+    a = (stone * (0.7 + 0.5 * dome[..., None])) * m + sandc * (1 - m)
+    a *= 0.9 + 0.2 * fbm(5, 8, 0.5, 203)[..., None]
+    save("gravel", a, dome * edge * 0.8 + sand * 0.1, 0.9, 2.4)
+
+
 if __name__ == "__main__":
-    for fn in [concrete, asphalt, brick, metal_plate, diamond_plate, corrugated, wood, tile, gunmetal, polymer,
+    import sys
+    only = sys.argv[1:]
+    fns = [concrete, asphalt, brick, metal_plate, diamond_plate, corrugated, wood, tile, gunmetal, polymer,
                grip_texture, fabric_camo, fabric_dark, leather, skin, bone, rubber, rust_barrel, cardboard, plaster,
-               grass, sand_gravel, blood, bullet_hole, soft_particle, flash_star]:
-        fn()
+               grass, sand_gravel, blood, bullet_hole, soft_particle, flash_star]
+    for fn in fns:
+        if not only or fn.__name__ in only:
+            fn()

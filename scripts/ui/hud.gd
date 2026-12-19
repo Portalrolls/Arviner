@@ -177,6 +177,7 @@ func _draw_hud() -> void:
 	_draw_compass(sz)
 	# mode / score
 	_draw_score(sz)
+	_draw_bomb(sz)
 	# kill feed
 	var fy := 90.0
 	for f in feed:
@@ -248,6 +249,38 @@ func _draw_score(sz: Vector2) -> void:
 	if game and game.has_method("score_text"):
 		txt = game.score_text()
 	_txt(Vector2(0, 100), txt, 18, Color(0.9, 0.9, 0.9, 0.9), null, HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+
+
+func _draw_bomb(sz: Vector2) -> void:
+	if game == null or not ("bomb" in game) or game.bomb == null:
+		return
+	var b: BombMode = game.bomb
+	var c := canvas
+	var amber := Color(1.0, 0.75, 0.2)
+	var tl := maxf(b.timer, 0.0)
+	var head := ""
+	match b.state:
+		"FREEZE": head = "ROUND STARTS IN %d" % ceili(tl)
+		"LIVE": head = "%d:%02d" % [int(tl) / 60, int(tl) % 60]
+		"PLANTED": head = "C4  %02d.%d" % [int(tl), int(fmod(tl, 1.0) * 10.0)]
+		"END": head = "ROUND OVER"
+	var col := Color(1.0, 0.25, 0.2) if b.state == "PLANTED" and fmod(t, 0.6) < 0.35 else Color(0.95, 0.95, 0.95)
+	_txt(Vector2(0, 148), head, 34, col, null, HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+	if b.prompt != "":
+		_txt(Vector2(0, sz.y * 0.62), b.prompt, 22, amber, null, HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+	if b.progress > 0.0:
+		var w := 320.0
+		var r := Rect2(sz.x * 0.5 - w * 0.5, sz.y * 0.62 + 18, w, 10)
+		c.draw_rect(r, Color(0, 0, 0, 0.6))
+		c.draw_rect(Rect2(r.position, Vector2(w * clampf(b.progress, 0, 1), 10)), amber)
+		c.draw_rect(r, Color(1, 1, 1, 0.5), false, 1.0)
+	# off-screen site markers distance readout
+	if game.player and is_instance_valid(game.player):
+		for i in b.sites.size():
+			var d: float = game.player.global_position.distance_to(b.sites[i])
+			_txt(Vector2(sz.x - 190, 50 + i * 24), "SITE %s   %dm" % [["A", "B"][i], int(d)], 18, amber)
+		if b.bomb and is_instance_valid(b.bomb):
+			_txt(Vector2(sz.x - 190, 100), "C4 SITE %s" % ["A", "B"][b.bomb_site], 18, Color(1.0, 0.35, 0.3))
 
 
 func _draw_crosshair(sz: Vector2) -> void:

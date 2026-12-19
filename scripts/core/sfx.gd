@@ -5,7 +5,7 @@ const NAMES := ["shot_carbine", "shot_pistol", "shot_shotgun", "shotgun_pump", "
 	"empty_click", "shell_drop", "swish", "stab", "punch", "flesh_hit", "hit_tick", "headshot_tick",
 	"impact_concrete", "impact_metal", "impact_wood", "whiz", "step_0", "step_1", "step_2", "step_3",
 	"explosion", "grenade_pin", "grenade_bounce", "bandage_rip", "bandage_wrap", "tinnitus", "ambience_hum",
-	"ambience_wind", "ambience_rain", "heartbeat", "ui_click", "ui_hover", "draw"]
+	"ambience_wind", "ambience_rain", "heartbeat", "ui_click", "ui_hover", "draw", "c4_beep", "c4_plant", "c4_defuse", "round_start"]
 var streams := {}
 var _filter: AudioEffectLowPassFilter
 var _bus_idx := 0

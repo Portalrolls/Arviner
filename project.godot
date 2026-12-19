@@ -10,6 +10,7 @@ config/description="A grounded first-person body-camera shooter prototype."
 InputSetup="*res://scripts/core/input_setup.gd"
 SessionState="*res://scripts/core/session_state.gd"
 Sfx="*res://scripts/core/sfx.gd"
+Net="*res://scripts/core/net.gd"
 
 [display]
 window/size/viewport_width=1920

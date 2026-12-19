@@ -27,6 +27,7 @@ var _respawn_q: Array = []     # [time_left, team, weapon]
 var _bot_names := ["ALPHA", "BRAVO", "CHARLIE", "DELTA", "ECHO", "FOXTROT", "GOLF", "HOTEL", "INDIA", "JULIET", "KILO", "LIMA"]
 var _name_i := 0
 var slowmo := 1.0
+var bomb: BombMode = null
 
 
 func _ready() -> void:
@@ -36,10 +37,11 @@ func _ready() -> void:
 	limit = SessionState.score_limit
 	if mode == "1V1 DUEL":
 		limit = mini(limit, 10)
-	WeaponDefs.apply_loadout(SessionState.loadout)
+	WeaponDefs.apply_loadout({} if mode == "ONLINE TDM" else SessionState.loadout)
 	_build_map()
 	_build_player()
-	player.apply_gear()
+	if mode != "ONLINE TDM":
+		player.apply_gear()
 	_build_post()
 	hud = Hud.new()
 	add_child(hud)
@@ -53,7 +55,8 @@ func _ready() -> void:
 	hud.add_child(dev)
 	dev.visible = false
 	_spawn_mode()
-	hud.banner(mode + "  //  " + map.map_name, 3.0)
+	if mode != "BOMB DEFUSAL":
+		hud.banner(mode + "  //  " + map.map_name, 3.0)
 	hud.add_feed("OPERATOR ONLINE", Color(0.7, 1.0, 0.7))
 	Sfx.play_ui("draw", -6.0)
 	_ready_connect_player()
@@ -81,6 +84,7 @@ func _build_map() -> void:
 		"WAREHOUSE": map = MapWarehouse.new()
 		"URBAN BLOCK": map = MapUrban.new()
 		"INDUSTRIAL YARD": map = MapYard.new()
+		"VALLEY OUTPOST": map = MapValley.new()
 		_: map = MapRig.new()
 	map.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(map)
@@ -164,6 +168,13 @@ func _spawn_tf(team: String) -> Transform3D:
 
 func _spawn_mode() -> void:
 	match mode:
+		"ONLINE TDM":
+			Net.attach_game(self)
+		"BOMB DEFUSAL":
+			bomb = BombMode.new()
+			bomb.game = self
+			add_child(bomb)
+			bomb.begin()
 		"1V1 DUEL":
 			spawn_bot("RED", _pick_weapon(), _spawn_tf("RED"))
 		"TEAM DEATHMATCH":
@@ -214,6 +225,10 @@ func _on_bot_died(b: Bot, attacker: Node) -> void:
 	var col := Color(0.6, 0.8, 1.0) if attacker is Player else Color(1, 0.7, 0.6)
 	hud.add_feed("%s  >  %s" % [_name_of(attacker), b.display_name], col)
 	bots.erase(b)
+	if mode == "BOMB DEFUSAL":
+		if attacker is Player:
+			SessionState.add_credits(60)
+		return
 	if mode == "TEAM DEATHMATCH" or mode == "1V1 DUEL":
 		var killer_team := "BLUE" if t == "RED" else "RED"
 		score[killer_team] += 1
@@ -234,6 +249,11 @@ func _on_player_died(attacker: Node) -> void:
 		stats[attacker].k += 1
 	hud.add_feed("%s  >  %s" % [_name_of(attacker), SessionState.player_name], Color(1.0, 0.4, 0.35))
 	hud.death_text = "ELIMINATED BY %s" % _name_of(attacker) if attacker else "YOU BLED OUT"
+	if mode == "BOMB DEFUSAL":
+		bomb.player_died()
+		return
+	if mode == "ONLINE TDM":
+		return
 	if mode != "TRAINING RIG" and attacker is Bot:
 		score["RED"] += 1
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -263,6 +283,10 @@ func _check_end() -> void:
 
 
 func score_text() -> String:
+	if bomb:
+		return bomb.score_text()
+	if mode == "ONLINE TDM":
+		return "ONLINE TDM   BLUE %d : %d RED   (FIRST TO %d)   //   %s" % [score.BLUE, score.RED, limit, Net.room.name]
 	match mode:
 		"TRAINING RIG":
 			return "TRAINING  //  KILLS %d   DEATHS %d" % [SessionState.kills, SessionState.deaths]
@@ -341,19 +365,25 @@ func _ready_connect_player() -> void:
 
 func set_paused(p: bool) -> void:
 	paused = p
-	get_tree().paused = p
+	get_tree().paused = p and not Net.active
 	hud.show_pause(p)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED
 	Engine.time_scale = 1.0 if not p else 1.0
 
 
 func restart() -> void:
+	if Net.active:
+		to_lobby()
+		return
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene()
 
 
 func to_lobby() -> void:
+	SessionState.save_profile()
+	if Net.active:
+		Net.close()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

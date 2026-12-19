@@ -107,11 +107,29 @@ func hear(pos: Vector3, source: Node) -> void:
 		_path_t = 0.0
 
 
+## Squad callout: teammates nearby are alerted and approach from the side (flank).
+func _callout(pos: Vector3) -> void:
+	for a in get_tree().get_nodes_in_group("actors"):
+		if a == self or not (a is Bot) or a.team != team or not a.alive or a.state == S.ENGAGE:
+			continue
+		if a.frozen or a.passive or a.global_position.distance_to(global_position) > 28.0:
+			continue
+		var line: Vector3 = (pos - a.global_position)
+		line.y = 0.0
+		var side := line.normalized().cross(Vector3.UP) * (7.0 if randf() < 0.5 else -7.0)
+		a.last_known = pos
+		a.has_last = true
+		a.state = S.ALERT
+		a._goal = pos + side
+		a._path_t = 0.0
+
+
 func _can_see(t: Node3D) -> bool:
 	var to := aim_point(t)
 	var from := eye_pos()
 	var d := from.distance_to(to)
-	if d > 70.0:
+	var st: float = float(t.get("stealth")) if t.get("stealth") != null else 1.0
+	if d > 70.0 * st:
 		return false
 	var fwd := -global_transform.basis.z
 	var dirn := (to - from).normalized()
@@ -140,6 +158,7 @@ func _scan() -> void:
 		if target != best or state != S.ENGAGE:
 			if state != S.ENGAGE:
 				_see_time = 0.0
+				_callout(best.global_position)
 		target = best
 		state = S.ENGAGE
 		last_known = best.global_position
