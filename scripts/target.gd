@@ -31,19 +31,18 @@ func _ready() -> void:
 	add_child(xray)
 	add_to_group("damageable")
 
-func take_hit(amount: float, hit_position: Vector3) -> void:
+func take_hit(amount: float, hit_position: Vector3) -> Dictionary:
 	var local_hit := to_local(hit_position)
-	var zone := "TORSO"
+	var headshot := local_hit.y > 1.42
 	var final_damage := amount
-	if local_hit.y > 1.42:
-		zone = "HEAD"
+	if headshot:
 		final_damage *= 1.7
 	elif local_hit.y < 0.48:
-		zone = "LEG"
-	elif absf(local_hit.x) > 0.22:
-		zone = "ARM"
+		final_damage *= 0.85
 	take_damage(final_damage)
 	xray.reveal(2.6)
+	var killed := health <= 0.0
+	return {"headshot": headshot, "killed": killed}
 
 func take_damage(amount: float) -> void:
 	health = maxf(0.0, health - amount)
