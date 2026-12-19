@@ -37,6 +37,15 @@ func _initialize() -> void:
 		print("[MODEL_INSPECT] pistol rig uses imported Service Pistol with slide + magazine nodes")
 	pistol.free()
 
+	# Exercise the imported barrel model through the same map helper used by gameplay.
+	var map := MapBase.new()
+	map.geo = NavigationRegion3D.new()
+	map.add_child(map.geo)
+	map.barrel(Vector3.ZERO)
+	if map.geo.get_child_count() != 1:
+		push_error("[MODEL_INSPECT] imported barrel prop did not instantiate")
+	map.free()
+
 	# Exercise the breakable-glass scene setup and its shader resource.
 	var glass = preload("res://scripts/world/breakable_glass.gd").new()
 	glass.setup(Vector2(2.4, 1.1))
