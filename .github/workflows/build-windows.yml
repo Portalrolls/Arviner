@@ -60,6 +60,13 @@ jobs:
             Write-Host "Godot $($step.Name) exit code: $($process.ExitCode)"
             if (Test-Path $stdout) { Get-Content $stdout }
             if (Test-Path $stderr) { Get-Content $stderr }
+            $diagnostics = @()
+            if (Test-Path $stdout) { $diagnostics += Select-String -Path $stdout -Pattern 'SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR: Failed to|Shader compilation failed' }
+            if (Test-Path $stderr) { $diagnostics += Select-String -Path $stderr -Pattern 'SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR: Failed to|Shader compilation failed' }
+            if ($diagnostics.Count -gt 0) {
+              $diagnostics | ForEach-Object { Write-Host $_.Line }
+              throw "Godot reported script or shader diagnostics during $($step.Name)."
+            }
             if ($process.ExitCode -ne 0) { throw "Godot $($step.Name) step failed with exit code $($process.ExitCode)." }
           }
           if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Godot did not create build/Arviner-BODYCAM.exe." }
