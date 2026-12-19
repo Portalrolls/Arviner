@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
   export:
@@ -11,6 +13,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Fetch CC0 asset pack when available
+        shell: pwsh
+        run: |
+          if (Test-Path "tools/fetch_assets.py") { python tools/fetch_assets.py } else { Write-Host "Asset pipeline will be added by the pull request." }
       - name: Download Godot
         shell: pwsh
         run: |
@@ -38,6 +44,7 @@ jobs:
           New-Item -ItemType Directory -Force build, logs | Out-Null
           $steps = @(
             @{ Name = "import"; Args = '--headless --editor --path . --import --quit --verbose' },
+            @{ Name = "inspect"; Args = '--headless --path . --script res://tools/inspect_models.gd --verbose' },
             @{ Name = "validate"; Args = '--headless --editor --path . --quit --verbose' },
             @{ Name = "export"; Args = '--headless --path . --export-debug "Windows Desktop" "build/Arviner-BODYCAM.exe" --verbose' }
           )
