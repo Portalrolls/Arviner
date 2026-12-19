@@ -1,0 +1,39 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  export:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Godot
+        shell: pwsh
+        run: |
+          $url = "https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_win64.exe.zip"
+          Invoke-WebRequest $url -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot
+          $exe = Get-ChildItem godot -Filter "*.exe" | Select-Object -First 1
+          Move-Item $exe.FullName godot.exe
+      - name: Download export templates
+        shell: pwsh
+        run: |
+          $url = "https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_export_templates.tpz"
+          Invoke-WebRequest $url -OutFile templates.tpz
+          New-Item -ItemType Directory -Force "$env:APPDATA\Godot\export_templates\4.5.stable"
+          tar -xf templates.tpz -C "$env:APPDATA\Godot\export_templates\4.5.stable"
+      - name: Export Windows executable
+        shell: pwsh
+        run: |
+          .\godot.exe --headless --path . --editor --quit
+          .\godot.exe --headless --path . --export-release "Windows Desktop" build/Arviner-BODYCAM.exe
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arviner-BODYCAM-Windows
+          path: build/Arviner-BODYCAM.exe
+          if-no-files-found: error
