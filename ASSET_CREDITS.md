@@ -19,5 +19,9 @@ The art pass uses the public Poly Haven API to fetch CC0 1.0 assets. The game an
 - [Stick Grenade](https://polyhaven.com/a/stick_grenade) — grenade visual source.
 - [Old Military Crate](https://polyhaven.com/a/old_military_crate) — warehouse prop.
 - [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart) — warehouse prop.
+- [Flood Lights](https://polyhaven.com/a/flood_lights) — portable area lighting.
+- [Portable Generator](https://polyhaven.com/a/portable_generator) — powered equipment prop.
+- [Security Camera 01](https://polyhaven.com/a/security_camera_01) — surveillance prop for map dressing.
+- [Old Gas Mask](https://polyhaven.com/a/old_gas_mask) — face equipment candidate for the character rig.
 
 The downloader records the authors and exact file list in `assets/models/polyhaven/manifest.json` in the build workspace. The source pages above remain the authoritative source for current asset metadata and licensing.
