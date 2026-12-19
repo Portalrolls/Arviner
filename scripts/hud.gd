@@ -70,6 +70,7 @@ func _ready() -> void:
 	damage_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	damage_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(damage_flash)
+	set_weapon("CARBINE")
 
 func _build_slots(root: Control) -> void:
 	var row := HBoxContainer.new()
@@ -84,16 +85,10 @@ func _build_slots(root: Control) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	root.add_child(row)
-	for name in ["01  CARBINE", "02  PISTOL", "03  SHOTGUN"]:
+	for slot_name in ["01  CARBINE", "02  PISTOL", "03  SHOTGUN"]:
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(142, 54)
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.035, 0.045, 0.05, 0.82)
-		style.border_color = Color(0.5, 0.58, 0.56, 0.32)
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(5)
-		panel.add_theme_stylebox_override("panel", style)
-		var label := _label(name, 11)
+		var label := _label(slot_name, 11)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		panel.add_child(label)
@@ -121,6 +116,18 @@ func set_status(value: String) -> void:
 func set_weapon(value: String) -> void:
 	if is_instance_valid(weapon_label):
 		weapon_label.text = value
+	var selected := 0
+	if value == "SERVICE PISTOL":
+		selected = 1
+	elif value == "BREACH SHOTGUN":
+		selected = 2
+	for i in range(slot_panels.size()):
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.13, 0.16, 0.16, 0.92) if i == selected else Color(0.035, 0.045, 0.05, 0.82)
+		style.border_color = Color(0.78, 0.29, 0.19, 0.95) if i == selected else Color(0.5, 0.58, 0.56, 0.32)
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(5)
+		slot_panels[i].add_theme_stylebox_override("panel", style)
 
 func set_health(value: float, maximum: float) -> void:
 	if is_instance_valid(health_label):
