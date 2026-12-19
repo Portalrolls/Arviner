@@ -5,7 +5,7 @@ var ammo_label: Label
 var status_label: Label
 
 func _ready() -> void:
-	layer = 10
+	layer = 30
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
