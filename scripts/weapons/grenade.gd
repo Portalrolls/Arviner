@@ -80,7 +80,7 @@ func _add_fallback_visual() -> void:
 func _on_body_entered(_body: Node3D) -> void:
 	var loop := Engine.get_main_loop()
 	if loop is SceneTree and loop.root:
-		var sfx_node := loop.root.get_node_or_null("Sfx")
+		var sfx_node: Node = loop.root.get_node_or_null("Sfx")
 		if sfx_node:
 			sfx_node.call("play_at", "grenade_bounce", global_position, -6.0, 0.1, 20.0, 4.0)
 
