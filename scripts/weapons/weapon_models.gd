@@ -432,6 +432,20 @@ static func _shotgun(r: Node3D) -> void:
 
 # ------------------------------------------------------------------ KNIFE
 static func _knife(r: Node3D) -> void:
+	var machete_path := "res://assets/models/polyhaven/machete/model.gltf"
+	if ResourceLoader.exists(machete_path):
+		var packed := load(machete_path) as PackedScene
+		if packed:
+			var visual := packed.instantiate() as Node3D
+			if visual:
+				visual.name = "PolyHavenMachete"
+				visual.rotation_degrees = Vector3(-90, 0, 0)
+				visual.scale = Vector3.ONE * 0.35
+				r.add_child(visual)
+				Gfx.marker(r, Vector3(0, 0, -0.18), "Tip")
+				_grip_marker(r, Vector3(0.04, 0.03, 0.07), "RightGrip", basis_hammer())
+				Gfx.marker(r, Vector3(0, 0, -0.08), "Sight")
+				return
 	var steel := Gfx.pbr("gunmetal", 0.25, Color(2.6, 2.6, 2.7), 1.0, 0.55, 0.3, false, 0.0)
 	var blade_mesh := Gfx.blade([
 		[-0.012, 0.017, -0.019], [-0.09, 0.0175, -0.0205], [-0.15, 0.016, -0.0165],
