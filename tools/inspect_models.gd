@@ -35,6 +35,7 @@ func _dump_node(node: Node, depth: int) -> void:
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh:
 			print("[MODEL_INSPECT] ", prefix, "  AABB=", mesh_node.get_aabb())
+			print("[MODEL_INSPECT] ", prefix, "  transform=", mesh_node.transform)
 			print("[MODEL_INSPECT] ", prefix, "  surfaces=", mesh_node.mesh.get_surface_count())
 	for child in node.get_children():
 		_dump_node(child, depth + 1)
