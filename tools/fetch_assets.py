@@ -28,7 +28,7 @@ TEXTURES = [
     ("asphalt_01", "asphalt"),
     ("brick_wall_001", "brick"),
 ]
-MODEL_IDS = ["Barrel_02", "service_pistol"]
+MODEL_IDS = ["Barrel_02", "service_pistol", "bolt_action_rifle_7_62", "machete", "stick_grenade", "old_military_crate", "industrial_storage_cart"]
 
 
 def request_bytes(url: str) -> bytes:
