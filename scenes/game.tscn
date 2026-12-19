@@ -37,6 +37,3 @@ script = ExtResource("2_level")
 position = Vector3(0, 0.15, 4)
 script = ExtResource("1_player")
 
-[node name="ReflectionProbe3D" type="ReflectionProbe" parent="."]
-size = Vector3(38, 12, 38)
-update_mode = 1
