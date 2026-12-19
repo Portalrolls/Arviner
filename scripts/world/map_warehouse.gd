@@ -27,7 +27,7 @@ func build() -> void:
 	# high windows on long walls
 	for x in range(-24, 25, 8):
 		lamp(Vector3(x, H - 3.0, -L + 0.5), Color(0.7, 0.8, 1.0), 2.0, 9.0, false, false, false)
-		solid(Vector3(x, H - 2.2, -L + 0.28), Vector3(3.0, 1.2, 0.06), Gfx.flat(Color(0.8, 0.9, 1.0), 0, 0.2, Color(0.7, 0.85, 1.0), 2.5), "glass", Vector3.ZERO, false)
+		glass_panel(Vector3(x, H - 2.2, -L + 0.28), Vector2(3.0, 1.2))
 	# shelving rows
 	for row in 4:
 		var z := -14.0 + row * 8.0 if row < 4 else 0.0
