@@ -37,6 +37,18 @@ func _initialize() -> void:
 		print("[MODEL_INSPECT] pistol rig uses imported Service Pistol with slide + magazine nodes")
 	pistol.free()
 
+	# Exercise the imported machete and its first-person grip markers.
+	var knife := WeaponModels.build("knife")
+	if knife.get_node_or_null("PolyHavenMachete") == null:
+		push_error("[MODEL_INSPECT] imported machete viewmodel did not instantiate")
+	if knife.get_node_or_null("Tip") == null or knife.get_node_or_null("RightGrip") == null:
+		push_error("[MODEL_INSPECT] machete viewmodel is missing melee markers")
+	knife.free()
+
+	var grenade_path := "res://assets/models/polyhaven/stick_grenade/model.gltf"
+	if not ResourceLoader.exists(grenade_path) or not (load(grenade_path) is PackedScene):
+		push_error("[MODEL_INSPECT] stick grenade model did not import")
+
 	# Exercise the imported barrel model through the same map helper used by gameplay.
 	var map := MapBase.new()
 	map.geo = NavigationRegion3D.new()
@@ -44,6 +56,12 @@ func _initialize() -> void:
 	map.barrel(Vector3.ZERO)
 	if map.geo.get_child_count() != 1:
 		push_error("[MODEL_INSPECT] imported barrel prop did not instantiate")
+	map.crate(Vector3(2, 0, 0), 1.0, 0.0, 0)
+	if map.geo.get_child_count() != 2:
+		push_error("[MODEL_INSPECT] imported military crate did not instantiate")
+	var cart := map.imported_prop("industrial_storage_cart", Vector3(4, 0, 0), Vector3(1.55, 1.4, 1.05), "metal")
+	if cart == null:
+		push_error("[MODEL_INSPECT] industrial storage cart did not instantiate")
 	map.free()
 
 	# Exercise the breakable-glass scene setup and its shader resource.

@@ -210,7 +210,7 @@ def discover_rigged_models() -> None:
         found = []
         for slug, metadata in catalog.items():
             text = (str(slug) + " " + json.dumps(metadata, ensure_ascii=False)).lower()
-            if metadata.get("rigged") or any(term in text for term in terms):
+            if (isinstance(metadata, dict) and metadata.get("rigged")) or any(term in text for term in terms):
                 found.append(str(slug))
         print("[ASSET_CATALOG] possible character/rigged candidates: " + (", ".join(sorted(found)) if found else "none listed"), flush=True)
     except Exception as exc:
