@@ -25,6 +25,24 @@ func _initialize() -> void:
 		var root: Node = packed.instantiate()
 		_dump_node(root, 0)
 		root.free()
+
+	# Exercise the first-person pistol assembly, not just the raw GLTF import.
+	var pistol := WeaponModels.build("pistol")
+	for required_node in ["Muzzle", "Eject", "Sight", "RightGrip", "LeftGrip", "MagWell", "Slide", "Mag"]:
+		if pistol.get_node_or_null(required_node) == null:
+			push_error("[MODEL_INSPECT] pistol rig missing node: " + required_node)
+	if pistol.get_node_or_null("PolyHavenServicePistol") == null:
+		print("[MODEL_INSPECT] pistol uses procedural fallback (model asset unavailable)")
+	else:
+		print("[MODEL_INSPECT] pistol rig uses imported Service Pistol with slide + magazine nodes")
+	pistol.free()
+
+	# Exercise the breakable-glass scene setup and its shader resource.
+	var glass = preload("res://scripts/world/breakable_glass.gd").new()
+	glass.setup(Vector2(2.4, 1.1))
+	if glass.get_node_or_null("GlassSurface") == null or glass.get_node_or_null("GlassCollision") == null:
+		push_error("[MODEL_INSPECT] breakable glass setup is incomplete")
+	glass.free()
 	quit()
 
 
