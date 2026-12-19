@@ -27,6 +27,32 @@ func _ready() -> void:
 	pm.bounce = 0.35
 	pm.friction = 0.7
 	physics_material_override = pm
+	var grenade_path := "res://assets/models/polyhaven/stick_grenade/model.gltf"
+	if ResourceLoader.exists(grenade_path):
+		var packed := load(grenade_path) as PackedScene
+		if packed:
+			var visual := packed.instantiate() as Node3D
+			if visual:
+				visual.name = "PolyHavenStickGrenade"
+				visual.position.y = 0.16
+				add_child(visual)
+				var cs := CollisionShape3D.new()
+				var sh := CapsuleShape3D.new()
+				sh.radius = 0.04
+				sh.height = 0.36
+				cs.shape = sh
+				cs.position.y = 0.16
+				add_child(cs)
+			else:
+				_add_fallback_visual()
+		else:
+			_add_fallback_visual()
+	else:
+		_add_fallback_visual()
+	body_entered.connect(func(_b): Sfx.play_at("grenade_bounce", global_position, -6.0, 0.1, 20.0, 4.0))
+
+
+func _add_fallback_visual() -> void:
 	var cs := CollisionShape3D.new()
 	var sh := SphereShape3D.new()
 	sh.radius = 0.045
@@ -49,7 +75,6 @@ func _ready() -> void:
 	cap.position = Vector3(0, 0.06, 0)
 	cap.material_override = Gfx.flat(Color(0.6, 0.6, 0.62), 1.0, 0.3)
 	add_child(cap)
-	body_entered.connect(func(_b): Sfx.play_at("grenade_bounce", global_position, -6.0, 0.1, 20.0, 4.0))
 
 
 func _physics_process(delta: float) -> void:
