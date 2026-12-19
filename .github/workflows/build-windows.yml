@@ -36,16 +36,21 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build, logs | Out-Null
-          & $env:GODOT_EXE --headless --editor --path . --import --quit --log-file logs/import.log
-          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { Get-Content logs/import.log; throw "Godot resource import failed." }
-          & $env:GODOT_EXE --headless --editor --path . --quit --log-file logs/validate.log
-          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { Get-Content logs/validate.log; throw "Godot project validation failed." }
-          & $env:GODOT_EXE --headless --path . --export-debug "Windows Desktop" "build/Arviner-BODYCAM.exe" --log-file logs/export.log
-          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { Get-Content logs/export.log; throw "Godot export command failed." }
-          if (-not (Test-Path "build/Arviner-BODYCAM.exe")) {
-            Get-Content logs/import.log, logs/validate.log, logs/export.log
-            throw "Godot finished without creating the Windows executable."
+          $steps = @(
+            @{ Name = "import"; Args = '--headless --editor --path . --import --quit --verbose' },
+            @{ Name = "validate"; Args = '--headless --editor --path . --quit --verbose' },
+            @{ Name = "export"; Args = '--headless --path . --export-debug "Windows Desktop" "build/Arviner-BODYCAM.exe" --verbose' }
+          )
+          foreach ($step in $steps) {
+            $stdout = "logs/$($step.Name).stdout.txt"
+            $stderr = "logs/$($step.Name).stderr.txt"
+            $process = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $step.Args -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            Write-Host "Godot $($step.Name) exit code: $($process.ExitCode)"
+            if (Test-Path $stdout) { Get-Content $stdout }
+            if (Test-Path $stderr) { Get-Content $stderr }
+            if ($process.ExitCode -ne 0) { throw "Godot $($step.Name) step failed with exit code $($process.ExitCode)." }
           }
+          if (-not (Test-Path "build/Arviner-BODYCAM.exe")) { throw "Godot did not create build/Arviner-BODYCAM.exe." }
           $size = (Get-Item "build/Arviner-BODYCAM.exe").Length
           if ($size -lt 1000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
           Write-Host "Export completed: $size bytes"
