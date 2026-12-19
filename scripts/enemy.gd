@@ -11,6 +11,9 @@ var muzzle: OmniLight3D
 var xray: Node3D
 var health := 100.0
 var gravity := 18.0
+var hit_flash_time := 0.0
+var knockback := Vector3.ZERO
+var dead := false
 
 func _ready() -> void:
 	add_to_group("damageable")
@@ -51,7 +54,13 @@ func _ready() -> void:
 	add_child(muzzle)
 
 func _physics_process(delta: float) -> void:
+	if dead:
+		return
 	cooldown -= delta
+	if hit_flash_time > 0.0:
+		hit_flash_time -= delta
+		if hit_flash_time <= 0.0:
+			visual_material.albedo_color = Color(0.12, 0.15, 0.16)
 	var players := get_tree().get_nodes_in_group("player")
 	if players.is_empty():
 		return
@@ -60,12 +69,13 @@ func _physics_process(delta: float) -> void:
 	var distance := offset.length()
 	if distance > 2.4 and distance < attack_range:
 		var direction := offset.normalized()
-		velocity.x = move_toward(velocity.x, direction.x * move_speed, delta * 4.0)
-		velocity.z = move_toward(velocity.z, direction.z * move_speed, delta * 4.0)
+		velocity.x = move_toward(velocity.x, direction.x * move_speed + knockback.x, delta * 4.0)
+		velocity.z = move_toward(velocity.z, direction.z * move_speed + knockback.z, delta * 4.0)
 		look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z), Vector3.UP)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, delta * 5.0)
-		velocity.z = move_toward(velocity.z, 0.0, delta * 5.0)
+		velocity.x = move_toward(velocity.x, knockback.x, delta * 5.0)
+		velocity.z = move_toward(velocity.z, knockback.z, delta * 5.0)
+	knockback = knockback.move_toward(Vector3.ZERO, delta * 8.0)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
@@ -88,17 +98,38 @@ func _physics_process(delta: float) -> void:
 			var tween := create_tween()
 			tween.tween_property(muzzle, "light_energy", 0.0, 0.12)
 
-func take_hit(amount: float, hit_position: Vector3) -> void:
+func take_hit(amount: float, hit_position: Vector3) -> Dictionary:
+	if dead:
+		return {"headshot": false, "killed": false}
 	var local_hit := to_local(hit_position)
-	var multiplier := 1.65 if local_hit.y > 1.42 else 1.0
-	take_damage(amount * multiplier)
+	var headshot := local_hit.y > 1.42
+	var final_damage := amount * (1.65 if headshot else 1.0)
+	var direction := (global_position - hit_position).normalized()
+	knockback += Vector3(direction.x, 0.0, direction.z) * 2.2
+	take_damage(final_damage)
 	xray.reveal(2.8)
-	if local_hit.y > 1.42:
-		visual_material.albedo_color = Color(0.65, 0.22, 0.12)
+	hit_flash_time = 0.12
+	visual_material.albedo_color = Color(0.9, 0.72, 0.58) if headshot else Color(0.72, 0.2, 0.12)
+	var killed := health <= 0.0
+	if killed:
+		_die()
+	return {"headshot": headshot, "killed": killed}
 
 func take_damage(amount: float) -> void:
+	if dead:
+		return
 	health = maxf(0.0, health - amount)
-	if visual and health > 0.0:
-		visual_material.albedo_color = Color(0.55, 0.12, 0.08)
-	if health <= 0.0:
-		queue_free()
+
+func _die() -> void:
+	if dead:
+		return
+	dead = true
+	velocity = Vector3.ZERO
+	for child in get_children():
+		if child is CollisionShape3D:
+			child.set_deferred("disabled", true)
+	var tween := create_tween()
+	tween.tween_property(visual, "rotation:z", deg_to_rad(82), 0.28).set_trans(Tween.TRANS_CUBIC)
+	tween.parallel().tween_property(visual, "position:y", 0.42, 0.28)
+	tween.tween_interval(1.0)
+	tween.tween_callback(queue_free)
