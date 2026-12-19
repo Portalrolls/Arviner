@@ -266,7 +266,55 @@ static func _carbine(r: Node3D) -> void:
 
 
 # ------------------------------------------------------------------ PISTOL
+static func _move_imported_part(part: Node3D, new_parent: Node3D, source_root: Node3D) -> void:
+	var preserved: Transform3D = source_root.transform * part.transform
+	part.get_parent().remove_child(part)
+	new_parent.add_child(part)
+	part.transform = preserved
+
+
+static func _pistol_from_polyhaven(r: Node3D) -> bool:
+	var path := "res://assets/models/polyhaven/service_pistol/model.gltf"
+	if not ResourceLoader.exists(path):
+		return false
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return false
+	var imported := packed.instantiate() as Node3D
+	if imported == null:
+		return false
+	imported.name = "PolyHavenServicePistol"
+	imported.rotation_degrees = Vector3(0, 90, 0)
+	imported.position = Vector3(0, 0, 0.04)
+	r.add_child(imported)
+	for node in imported.find_children("*", "MeshInstance3D", true, false):
+		var part_name := node.name.to_lower()
+		if part_name.ends_with("_b") or part_name.contains("magazine_empty"):
+			(node as MeshInstance3D).visible = false
+	var slide_mesh := imported.get_node_or_null("service_pistol_slide_a") as Node3D
+	if slide_mesh:
+		var slide := Node3D.new()
+		slide.name = "Slide"
+		r.add_child(slide)
+		_move_imported_part(slide_mesh, slide, imported)
+	var magazine_mesh := imported.get_node_or_null("service_pistol_magazine_loaded") as Node3D
+	if magazine_mesh:
+		var magazine := Node3D.new()
+		magazine.name = "Mag"
+		r.add_child(magazine)
+		_move_imported_part(magazine_mesh, magazine, imported)
+	Gfx.marker(r, Vector3(0, 0.022, -0.135), "Muzzle")
+	Gfx.marker(r, Vector3(0.014, 0.04, -0.02), "Eject", Vector3(0, -90, 0))
+	Gfx.marker(r, Vector3(0, 0.078, 0.04), "Sight")
+	_grip_marker(r, Vector3(-0.006, -0.04, 0.12), "RightGrip", basis_pistol_grip())
+	_grip_marker(r, Vector3(-0.03, -0.05, 0.045), "LeftGrip", basis_support_side())
+	Gfx.marker(r, Vector3(0, -0.06, 0.04), "MagWell")
+	return true
+
+
 static func _pistol(r: Node3D) -> void:
+	if _pistol_from_polyhaven(r):
+		return
 	var m := metal()
 	var pl := poly()
 	var gr := grip_mat()
