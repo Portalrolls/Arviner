@@ -1,39 +1,41 @@
 # ARVINER — BODYCAM
 
-A Windows-first, first-person tactical body-camera game prototype built with Godot 4.
+A first-person body-camera tactical shooter prototype built with Godot 4.5.
 
-## Current development target
-A grounded single-player prototype focused on camera behaviour, weapon handling, readable feedback and believable physical interaction.
+## Current prototype
 
-## Technology
-- Godot 4.x
-- GDScript
-- Windows x86_64 export
-- GitHub Actions build pipeline
-
-## Build locally
-1. Install Godot 4.5 or a compatible Godot 4.x release.
-2. Open `project.godot`.
-3. Run the project.
-4. For a Windows executable, install the matching export templates and use the Windows Desktop export preset.
+- First-person movement, sprinting, mouse look and camera bob.
+- Body-camera post-processing: lens distortion, chromatic aberration, vignette and sensor noise.
+- Three weapon slots: carbine, service pistol and breach shotgun.
+- Separate ammo pools per weapon, reload timing, weapon inspection, recoil and muzzle flash.
+- Health, damage feedback, grenade inventory and throwable timed grenades with area damage.
+- Damageable range targets and hostile units that can damage the player.
+- Procedurally assembled urban training range with cover, concrete-like surfaces, noise-based ground material and mixed lighting.
+- Tactical HUD with health, ammo, grenade count, status and active weapon slot.
+- Windows x86_64 build through GitHub Actions.
 
 ## Controls
-- WASD: move
-- Mouse: look
-- Left mouse: fire
-- R: reload
-- V: inspect weapon / magazine
-- Shift: sprint
-- Esc: release mouse
 
-## Roadmap
-- [x] Initial project structure
-- [x] First-person movement and camera foundation
-- [x] Weapon state / reload / inspection foundation
-- [x] Body-camera post-processing controls
-- [ ] Detailed weapon and magazine meshes
-- [ ] Animation polish and audio
-- [ ] Environment art and lighting pass
-- [ ] Performance and Windows release validation
+| Input | Action |
+|---|---|
+| WASD | Move |
+| Shift | Sprint |
+| Mouse | Look |
+| Left mouse | Fire |
+| R | Reload |
+| V | Inspect weapon |
+| 1 / 2 / 3 | Select weapon slot |
+| G | Throw grenade |
+| Esc | Release mouse |
 
-This is an evolving prototype. Realistic final visuals require authored or properly licensed 3D assets, materials, animation and sound; these are added in dedicated passes rather than represented as finished prematurely.
+## Build
+
+Open the project in Godot 4.5 or download the Windows executable from the latest successful Build Windows workflow artifact:
+
+https://github.com/Portalrolls/Arviner/actions
+
+The workflow validates the project, exports Arviner-BODYCAM.exe, and uploads it as Arviner-BODYCAM-Windows.
+
+## Development status
+
+This is an actively developed prototype, not a finished photorealistic commercial game. Current weapon meshes and map props are procedural blockout assets; the combat loop and animation hooks are being established before replacing them with detailed authored models, material maps, sound design, character rigs and finished levels.
