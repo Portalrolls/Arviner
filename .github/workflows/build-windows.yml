@@ -44,7 +44,8 @@ jobs:
           foreach ($step in $steps) {
             $stdout = "logs/$($step.Name).stdout.txt"
             $stderr = "logs/$($step.Name).stderr.txt"
-            $process = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $step.Args -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            $process = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $step.Args -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "Godot $($step.Name) timed out after 5 minutes." }
             Write-Host "Godot $($step.Name) exit code: $($process.ExitCode)"
             if (Test-Path $stdout) { Get-Content $stdout }
             if (Test-Path $stderr) { Get-Content $stderr }
