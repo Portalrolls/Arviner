@@ -40,6 +40,13 @@ static func _scene() -> Node:
 	return Engine.get_main_loop().current_scene
 
 
+static func _audio() -> Node:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and loop.root:
+		return loop.root.get_node_or_null("Sfx")
+	return null
+
+
 static func _cpu(parent: Node, pos: Vector3, amount: int, life: float, kind: String, mesh_size: float, color: Color,
 		speed_min: float, speed_max: float, dir: Vector3, spread: float, gravity: Vector3, scale_min: float = 1.0,
 		scale_max: float = 1.0, ramp: Gradient = null, damping: float = 0.0) -> CPUParticles3D:
@@ -188,7 +195,12 @@ static func eject_casing(pos: Vector3, basis: Basis, shell: bool = false) -> voi
 	rb.linear_velocity = basis * Vector3(randf_range(1.8, 3.0), randf_range(1.5, 2.5), randf_range(-0.6, 0.6))
 	rb.angular_velocity = Vector3(randf_range(-30, 30), randf_range(-30, 30), randf_range(-30, 30))
 	var snd_t := rb.get_tree().create_timer(0.35)
-	snd_t.timeout.connect(func(): if is_instance_valid(rb): Sfx.play_at("shell_drop", rb.global_position, -14.0, 0.2, 15.0, 2.0))
+	snd_t.timeout.connect(func():
+		if is_instance_valid(rb):
+			var sfx_node := _audio()
+			if sfx_node:
+				sfx_node.call("play_at", "shell_drop", rb.global_position, -14.0, 0.2, 15.0, 2.0)
+	)
 	var t := rb.get_tree().create_timer(6.0)
 	t.timeout.connect(rb.queue_free)
 
@@ -263,7 +275,9 @@ static func impact(pos: Vector3, normal: Vector3, collider: Object, sound: bool 
 	if surf != "glass":
 		_decal(pos, normal, "bullet_hole", Vector3(0.09, 0.2, 0.09), Color.WHITE, collider)
 	if sound:
-		Sfx.play_at(snd, pos, -4.0, 0.12, 50.0, 5.0)
+		var sfx_node := _audio()
+		if sfx_node:
+			sfx_node.call("play_at", snd, pos, -4.0, 0.12, 50.0, 5.0)
 
 
 static func shatter_glass(panel_transform: Transform3D, hit_pos: Vector3, normal: Vector3, direction: Vector3, panel_size: Vector2) -> void:
@@ -328,7 +342,9 @@ static func shatter_glass(panel_transform: Transform3D, hit_pos: Vector3, normal
 		)
 	var glint := _ramp(Color(0.8, 0.95, 1.0, 0.9), Color(0.8, 0.95, 1.0, 0.0))
 	_cpu(sc, hit_pos, 12, 0.35, "spark", 0.018, Color.WHITE, 1.5, 4.0, outward, 80.0, Vector3(0, -9.8, 0), 0.7, 1.3, glint, 0.6)
-	Sfx.play_at("impact_metal", hit_pos, -3.0, 0.08, 45.0, 4.0)
+	var sfx_node := _audio()
+	if sfx_node:
+		sfx_node.call("play_at", "impact_metal", hit_pos, -3.0, 0.08, 45.0, 4.0)
 
 
 static func _decal(pos: Vector3, normal: Vector3, tex_name: String, size: Vector3, tint: Color, collider: Object = null, life: float = 0.0) -> void:
@@ -404,7 +420,9 @@ static func explosion(pos: Vector3, radius: float = 7.0) -> void:
 	var sc := _scene()
 	if sc == null:
 		return
-	Sfx.play_at("explosion", pos, 4.0, 0.03, 200.0, 25.0)
+	var sfx_node := _audio()
+	if sfx_node:
+		sfx_node.call("play_at", "explosion", pos, 4.0, 0.03, 200.0, 25.0)
 	# flash light
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.65, 0.3)
