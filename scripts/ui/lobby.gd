@@ -254,6 +254,10 @@ func _build_ui() -> void:
 	cm.add_theme_constant_override("margin_top", 16)
 	cm.add_child(credits_label)
 	nav.add_child(cm)
+	var asset_credit := UIKit.caption("Powered by Poly Haven")
+	asset_credit.add_theme_font_size_override("font_size", 11)
+	asset_credit.add_theme_color_override("font_color", UIKit.MUTED)
+	nav.add_child(asset_credit)
 	# content panel
 	var pnl := UIKit.panel()
 	pnl.anchor_left = 0.0
