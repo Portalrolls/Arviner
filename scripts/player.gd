@@ -40,6 +40,12 @@ func _build_weapon_placeholder() -> void:
 	mat.roughness = 0.34
 	body.material_override = mat
 	weapon.add_child(body)
+	var overlay = preload("res://scripts/bodycam_overlay.gd").new()
+	add_child(overlay)
+	var hud = preload("res://scripts/hud.gd").new()
+	add_child(hud)
+	weapon.ammo_changed.connect(hud.set_ammo)
+	weapon.weapon_event.connect(hud.set_status)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
