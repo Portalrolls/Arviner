@@ -32,7 +32,7 @@ func _ready() -> void:
 	weapon_root = Node3D.new()
 	weapon_root.name = "WeaponModel"
 	add_child(weapon_root)
-	base_position = position
+	base_position = Vector3.ZERO
 	_rebuild_model()
 	ammo_changed.emit(ammo, reserve_ammo)
 	weapon_changed.emit(WEAPONS[slot].name)
