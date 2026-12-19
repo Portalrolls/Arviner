@@ -13,6 +13,11 @@ The art pass uses the public Poly Haven API to fetch CC0 1.0 assets. The game an
 
 ### 3D models
 - [Barrel 02](https://polyhaven.com/a/Barrel_02) — warehouse and outdoor prop.
-- [Service Pistol](https://polyhaven.com/a/service_pistol) — detailed 28K-triangle weapon asset; imported for inspection and first-person integration.
+- [Service Pistol](https://polyhaven.com/a/service_pistol) — detailed 28K-triangle weapon asset; integrated into the first-person pistol with separate slide and magazine nodes.
+- [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) — marksman-rifle source model.
+- [Machete](https://polyhaven.com/a/machete) — blade model for the melee weapon.
+- [Stick Grenade](https://polyhaven.com/a/stick_grenade) — grenade visual source.
+- [Old Military Crate](https://polyhaven.com/a/old_military_crate) — warehouse prop.
+- [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart) — warehouse prop.
 
 The downloader records the authors and exact file list in `assets/models/polyhaven/manifest.json` in the build workspace. The source pages above remain the authoritative source for current asset metadata and licensing.
