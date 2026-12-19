@@ -4,6 +4,7 @@ extends StaticBody3D
 var health := 100.0
 var visual: MeshInstance3D
 var visual_material: StandardMaterial3D
+var xray: Node3D
 
 func _ready() -> void:
 	health = max_health
@@ -25,7 +26,24 @@ func _ready() -> void:
 	visual_material.roughness = 0.9
 	visual.material_override = visual_material
 	add_child(visual)
+	xray = preload("res://scripts/xray_rig.gd").new()
+	xray.name = "XRayRig"
+	add_child(xray)
 	add_to_group("damageable")
+
+func take_hit(amount: float, hit_position: Vector3) -> void:
+	var local_hit := to_local(hit_position)
+	var zone := "TORSO"
+	var final_damage := amount
+	if local_hit.y > 1.42:
+		zone = "HEAD"
+		final_damage *= 1.7
+	elif local_hit.y < 0.48:
+		zone = "LEG"
+	elif absf(local_hit.x) > 0.22:
+		zone = "ARM"
+	take_damage(final_damage)
+	xray.reveal(2.6)
 
 func take_damage(amount: float) -> void:
 	health = maxf(0.0, health - amount)
