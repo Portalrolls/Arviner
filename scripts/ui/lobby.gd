@@ -511,7 +511,7 @@ func _on_net_accepted() -> void:
 
 
 # ------------------------------------------------------------------ armory
-const CATS := [["PRIMARY", "Основное"], ["SIDEARM", "Пистолеты"], ["MELEE", "Ближний бой"], ["GEAR", "Снаряжение"]]
+const CATS := [["PRIMARY", "Основное"], ["SIDEARM", "Пистолеты"], ["HEAVY", "Дробовики"], ["MELEE", "Ближний бой"], ["GEAR", "Снаряжение"]]
 
 
 func _section_armory() -> void:
@@ -572,7 +572,9 @@ func _stat_line(it: Dictionary) -> String:
 	var iv: float = st.get("interval", base.get("interval", 0.1))
 	if base.get("type", "gun") == "melee":
 		return "Урон %d   В спину %d   %.1f уд/с" % [dmg, st.get("back_damage", base.get("back_damage", 0)), 1.0 / iv]
-	return "Урон %d   Магазин %d   %d выстр/мин   Дальность %d м" % [dmg, st.get("mag", base.mag), int(60.0 / iv), st.get("range", base.get("range", 0))]
+	var pel: int = st.get("pellets", base.get("pellets", 1))
+	var dtxt := ("%d x%d" % [dmg, pel]) if pel > 1 else str(int(dmg))
+	return "Урон %s   Магазин %d   %d выстр/мин   Дальность %d м" % [dtxt, st.get("mag", base.mag), int(60.0 / iv), st.get("range", base.get("range", 0))]
 
 
 func _buy(it: Dictionary) -> void:

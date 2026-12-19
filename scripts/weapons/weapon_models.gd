@@ -99,6 +99,44 @@ static func _variant(r: Node3D, v: String) -> void:
 				Gfx.cyl_z(r, sp.x, sp.y + 0.03, sp.z - 0.1455, sp.z - 0.1465, 0.027, 0.027, glass_mat(Color(0.3, 0.55, 1.0, 0.9)), 24, "ScopeGlass")
 				Gfx.box(r, sp + Vector3(0, 0.008, 0.03), Vector3(0.018, 0.016, 0.03), anodized(), 0.002)
 				Gfx.box(r, sp + Vector3(0, 0.008, -0.05), Vector3(0.018, 0.016, 0.03), anodized(), 0.002)
+		"battle":
+			if mz:
+				var zb := mz.position.z
+				Gfx.cyl_z(r, mz.position.x, mz.position.y, zb + 0.02, zb - 0.1, 0.012, 0.012, steel, 18, "BarrelExt")
+				Gfx.cyl_z(r, mz.position.x, mz.position.y, zb - 0.09, zb - 0.14, 0.017, 0.017, dark(), 18, "Brake")
+				mz.position.z = zb - 0.14
+			var bm := r.get_node_or_null("Mag") as Node3D
+			if bm:
+				bm.scale = Vector3(1.0, 0.8, 1.0)
+		"lmg":
+			var lm := r.get_node_or_null("Mag") as Node3D
+			if lm:
+				Gfx.box(lm, Vector3(0, -0.11, 0), Vector3(0.06, 0.1, 0.12), anodized(), 0.006)
+				Gfx.box(lm, Vector3(0, -0.17, 0), Vector3(0.064, 0.012, 0.126), steel, 0.003)
+			if mz:
+				var zl := mz.position.z
+				Gfx.cyl_z(r, mz.position.x, mz.position.y, zl + 0.0, zl - 0.12, 0.016, 0.016, dark(), 18, "Shroud")
+				mz.position.z = zl - 0.12
+			Gfx.box(r, Vector3(0, -0.005, -0.5), Vector3(0.006, 0.12, 0.006), steel, 0.001, Vector3(0, 0, 0))
+			Gfx.box(r, Vector3(0.04, -0.06, -0.5), Vector3(0.006, 0.006, 0.09), steel, 0.001, Vector3(0, 0, 25))
+		"mpistol":
+			var pm := r.get_node_or_null("Mag") as Node3D
+			if pm:
+				pm.scale = Vector3(1.0, 1.7, 1.0)
+			if mz:
+				var zp := mz.position.z
+				Gfx.box(r, Vector3(mz.position.x, mz.position.y + 0.012, zp - 0.015), Vector3(0.024, 0.008, 0.07), steel, 0.002)
+		"auto12":
+			if mz:
+				var za := mz.position.z
+				Gfx.cyl_z(r, mz.position.x, mz.position.y - 0.025, za + 0.0, za - 0.2, 0.014, 0.014, steel, 18, "TubeMag")
+				Gfx.box(r, Vector3(mz.position.x, mz.position.y + 0.02, za - 0.02), Vector3(0.012, 0.012, 0.05), dark(), 0.002)
+		"slug":
+			if mz:
+				var zs := mz.position.z
+				Gfx.cyl_z(r, mz.position.x, mz.position.y, zs + 0.0, zs - 0.12, 0.016, 0.016, steel, 18, "RifledBarrel")
+				Gfx.cyl_z(r, mz.position.x, mz.position.y + 0.032, zs + 0.15, zs - 0.0, 0.01, 0.01, anodized(), 18, "SlugScope")
+				mz.position.z = zs - 0.12
 		"magnum":
 			if mz:
 				var z0 := mz.position.z

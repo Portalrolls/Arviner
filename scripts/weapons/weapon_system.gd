@@ -169,6 +169,9 @@ func fire() -> void:
 			var actor = res.get("actor")
 			var alive_before: bool = actor != null and is_instance_valid(actor) and actor.get("alive") == true
 			var dmg: float = def.damage
+			# damage falls off with distance: full up to 35 percent of range, down to 55 percent at max range
+			var fall := clampf((origin.distance_to(endp) - def.range * 0.35) / (def.range * 0.65), 0.0, 1.0)
+			dmg *= lerpf(1.0, 0.55, fall)
 			if Combat.apply(res, dmg, dir, player, def.id):
 				any = true
 				zone_hit = res.zone
